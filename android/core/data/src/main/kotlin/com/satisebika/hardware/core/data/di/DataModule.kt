@@ -53,10 +53,10 @@ object CoreProvidesModule {
     @Provides fun clock(): AppClock = AppClock.System
 
     @Provides @Dispatcher(AppDispatchers.IO)
-    fun io(): CoroutineDispatcher = Dispatchers.IO
+    fun ioDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
     @Provides @Dispatcher(AppDispatchers.Default)
-    fun default(): CoroutineDispatcher = Dispatchers.Default
+    fun defaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
     @Provides @Singleton @ApplicationScope
     fun appScope(@Dispatcher(AppDispatchers.Default) dispatcher: CoroutineDispatcher): CoroutineScope =
