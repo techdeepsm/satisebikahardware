@@ -28,6 +28,7 @@ class SupabaseRestClientTest {
             "price":420.00,"show_price":false,"stock":"in_stock","image_urls":[],"attributes":{},"status":"active","new_column":"ignored"}]""",
         "product_variants" to "[]",
         "banners" to "[]",
+        "content_version" to """[{"version":7}]""",
         "notices" to """[{"id":"n1","text_bn":"নোটিশ","style":"warning","active":true}]""",
         "feature_flags" to """[{"key":"catalogue","enabled":true,"min_app_version":0,"options":{"x":"1"}}]""",
         "home_sections" to """[{"id":"s-search","type":"search_bar","visible":true,"sort_order":0,"options":{}}]""",
@@ -64,9 +65,18 @@ class SupabaseRestClientTest {
         assertEquals(420.0, snapshot.products.single().price)
         assertEquals("warning", snapshot.notices.single().style)
         assertEquals("search_bar", snapshot.sections.single().type)
+        assertEquals(7L, snapshot.contentVersion)
         val request = server.takeRequest()
         assertEquals("sb_publishable_test", request.getHeader("apikey"))
         assertTrue(request.path!!.startsWith("/rest/v1/"))
+    }
+
+    @Test
+    fun `a server without live updates still refreshes`() = runTest {
+        failTable = "content_version"
+        val snapshot = client().fetchSnapshot()
+        assertEquals(null, snapshot.contentVersion)
+        assertEquals(420.0, snapshot.products.single().price)
     }
 
     @Test(expected = ServerException::class)

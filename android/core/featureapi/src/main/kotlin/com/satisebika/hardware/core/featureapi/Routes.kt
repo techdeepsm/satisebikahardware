@@ -11,6 +11,10 @@ object Routes {
 
     /** Admin sign-in, then the admin home. Reached by long-pressing the logo on Store info. */
     const val ADMIN = "admin"
+
+    /** Admin module start routes other admin screens may link to (the dashboard opens the inbox). */
+    const val ADMIN_ENQUIRIES = "admin/enquiries"
+    const val ADMIN_PRODUCTS = "admin/products"
     const val ARG_PRODUCT_ID = "productId"
 
     /** The enquiry form, about [productId] when there is one. */

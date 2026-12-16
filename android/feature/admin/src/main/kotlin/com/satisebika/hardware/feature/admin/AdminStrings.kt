@@ -25,6 +25,20 @@ internal object AdminStrings {
         "Admin tools for your role will appear here once they're switched on.",
     )
     val signOut = tr("লগআউট", "Sign out")
+
+    val dashboard = tr("আজকের হিসাব", "At a glance")
+    val enquiriesToday = tr("আজকের জিজ্ঞাসা", "Enquiries today")
+    val enquiriesWeek = tr("গত ৭ দিনে", "Last 7 days")
+    val enquiriesNew = tr("নতুন, উত্তর বাকি", "New, not yet answered")
+    val enquiriesContacted = tr("যোগাযোগ করা হয়েছে", "Contacted")
+    val enquiriesClosedWeek = tr("এই সপ্তাহে বন্ধ", "Closed this week")
+    val productsActive = tr("চালু পণ্য", "Products on sale")
+    val productsLow = tr("স্টক কম", "Low stock")
+    val productsOut = tr("স্টক নেই", "Out of stock")
+    val topEnquired = tr("সবচেয়ে বেশি জিজ্ঞাসা (৩০ দিন)", "Most asked about (30 days)")
+    val noEnquiriesYet = tr("এখনও কোনো জিজ্ঞাসা আসেনি।", "No enquiries yet.")
+    val openInbox = tr("জিজ্ঞাসা দেখুন", "Open enquiries")
+    fun timesAsked(count: String) = tr("$count বার", "$count times")
     val checking = tr("যাচাই হচ্ছে…", "Checking…")
 
     val noPermissionTitle = tr("অনুমতি নেই", "No permission")

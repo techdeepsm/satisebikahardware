@@ -44,6 +44,8 @@ class SupabaseRestClient @Inject constructor(
 
     /** Downloads every table in parallel. Throws [IOException] when offline, [ServerException] otherwise. */
     suspend fun fetchSnapshot(): RemoteSnapshot = coroutineScope {
+        // Read before the data, so an edit made during this download still counts as new afterwards.
+        val version = fetchContentVersionOrNull()
         val settings = async { fetch("store_settings", StoreSettingsDto.serializer()) }
         val categories = async { fetch("categories", CategoryDto.serializer()) }
         val products = async { fetch("products", ProductDto.serializer()) }
@@ -61,7 +63,17 @@ class SupabaseRestClient @Inject constructor(
             notices = notices.await(),
             flags = flags.await(),
             sections = sections.await(),
+            contentVersion = version,
         )
+    }
+
+    /** The server's content version, or null when the table isn't there yet. Throws [IOException] when offline. */
+    suspend fun fetchContentVersion(): Long? = fetchContentVersionOrNull()
+
+    private suspend fun fetchContentVersionOrNull(): Long? = try {
+        fetch("content_version", ContentVersionDto.serializer()).firstOrNull()?.version
+    } catch (e: ServerException) {
+        null
     }
 
     /**

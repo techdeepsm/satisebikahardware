@@ -18,6 +18,7 @@ import com.satisebika.hardware.core.data.CachedContentRepository
 import com.satisebika.hardware.core.data.CachedFeatureFlagRepository
 import com.satisebika.hardware.core.data.CachedHomeLayoutRepository
 import com.satisebika.hardware.core.data.CachedStoreSettingsRepository
+import com.satisebika.hardware.core.data.RealtimeContentChanges
 import com.satisebika.hardware.core.data.SupabaseCatalogueSync
 import com.satisebika.hardware.core.data.local.CacheDao
 import com.satisebika.hardware.core.data.local.CacheDatabase
@@ -26,6 +27,7 @@ import com.satisebika.hardware.core.data.local.OutboxDao
 import com.satisebika.hardware.core.data.local.OutboxDatabase
 import com.satisebika.hardware.core.domain.EnquiryRepository
 import com.satisebika.hardware.core.domain.CatalogueSync
+import com.satisebika.hardware.core.domain.ContentChanges
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 import com.satisebika.hardware.core.domain.CatalogueRepository
@@ -55,6 +57,7 @@ abstract class RepositoryModule {
     @Binds abstract fun homeLayout(impl: CachedHomeLayoutRepository): HomeLayoutRepository
     @Binds abstract fun content(impl: CachedContentRepository): ContentRepository
     @Binds abstract fun sync(impl: SupabaseCatalogueSync): CatalogueSync
+    @Binds abstract fun contentChanges(impl: RealtimeContentChanges): ContentChanges
     @Binds abstract fun enquiries(impl: OutboxEnquiryRepository): EnquiryRepository
     @Binds abstract fun userPreferences(impl: DataStoreUserPreferencesRepository): UserPreferencesRepository
     @Binds abstract fun analytics(impl: LogAnalyticsTracker): AnalyticsTracker

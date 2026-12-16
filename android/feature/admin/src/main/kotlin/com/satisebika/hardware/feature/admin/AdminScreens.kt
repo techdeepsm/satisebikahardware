@@ -59,6 +59,7 @@ import com.satisebika.hardware.core.model.AdminAccount
 internal fun AdminEntryScreen(navigator: AppNavigator, viewModel: AdminViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
+    val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.recheck() }
 
     AdminPage {
@@ -75,7 +76,10 @@ internal fun AdminEntryScreen(navigator: AppNavigator, viewModel: AdminViewModel
             is AdminUiState.SignedIn -> AdminHomeContent(
                 account = current.account,
                 tools = current.tools,
+                dashboard = dashboard,
                 onOpen = { navigator.navigate(it.route) },
+                onOpenRoute = navigator::navigate,
+                onRetryDashboard = viewModel::refreshDashboard,
                 onSignOut = viewModel::signOut,
             )
         }
@@ -189,7 +193,10 @@ private fun SignInContent(
 private fun AdminHomeContent(
     account: AdminAccount,
     tools: List<AdminFeature>,
+    dashboard: DashboardUi,
     onOpen: (AdminFeature) -> Unit,
+    onOpenRoute: (String) -> Unit,
+    onRetryDashboard: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     BrandCard(Modifier.fillMaxWidth()) {
@@ -214,6 +221,13 @@ private fun AdminHomeContent(
             }
         }
     }
+
+    DashboardSection(
+        dashboard = dashboard,
+        canOpenInbox = tools.any { it.route == Routes.ADMIN_ENQUIRIES },
+        onOpenRoute = onOpenRoute,
+        onRetry = onRetryDashboard,
+    )
 
     SectionTitle(AdminStrings.tools.resolve())
     if (tools.isEmpty()) {

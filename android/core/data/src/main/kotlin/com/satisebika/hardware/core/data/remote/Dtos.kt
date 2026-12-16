@@ -121,7 +121,11 @@ data class RemoteSnapshot(
     val notices: List<NoticeDto>,
     val flags: List<FeatureFlagDto>,
     val sections: List<HomeSectionDto>,
+    val contentVersion: Long? = null,
 )
+
+@Serializable
+data class ContentVersionDto(val version: Long)
 
 /** One row of public.enquiries as the phone sends it. Status and timestamps are set by the server. */
 @Serializable

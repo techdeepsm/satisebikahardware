@@ -48,4 +48,9 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         viewModel.onForeground()
     }
+
+    override fun onStop() {
+        viewModel.onBackground()
+        super.onStop()
+    }
 }
