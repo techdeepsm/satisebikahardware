@@ -3,6 +3,7 @@ package com.satisebika.hardware
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.domain.AppInfo
+import com.satisebika.hardware.core.domain.CatalogueSync
 import com.satisebika.hardware.core.domain.FeatureFlagRepository
 import com.satisebika.hardware.core.domain.UserPreferencesRepository
 import com.satisebika.hardware.core.featureapi.CustomerFeature
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface MainUiState {
@@ -33,6 +35,7 @@ class MainViewModel @Inject constructor(
     flags: FeatureFlagRepository,
     registry: FeatureRegistry,
     appInfo: AppInfo,
+    private val sync: CatalogueSync,
 ) : ViewModel() {
     val uiState: StateFlow<MainUiState> =
         combine(preferences.preferences, flags.observeFlags()) { prefs, current ->
@@ -42,4 +45,14 @@ class MainViewModel @Inject constructor(
                 bottomBar = registry.bottomBar(current, appInfo.versionCode),
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, MainUiState.Loading)
+
+    init {
+        // Fetch the latest catalogue in the background; screens show the saved copy meanwhile.
+        viewModelScope.launch { sync.refresh() }
+    }
+
+    /** Called when the app comes back to the front, so long-open apps pick up the owner's edits. */
+    fun onForeground() {
+        viewModelScope.launch { sync.refreshIfStale() }
+    }
 }

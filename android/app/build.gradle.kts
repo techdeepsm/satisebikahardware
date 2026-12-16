@@ -13,6 +13,16 @@ val envVersionName = providers.environmentVariable("VERSION_NAME").orNull
 val keystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
 val hasReleaseSigning = keystorePath != null && file(keystorePath).exists()
 
+// Supabase address and publishable key: from the environment (GitHub secrets in CI) or, on a
+// developer's machine, from local.properties (git-ignored). Without them the app builds fine and
+// shows its built-in sample data.
+val localProperties = java.util.Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun buildSetting(name: String): String =
+    (providers.environmentVariable(name).orNull ?: localProperties.getProperty(name) ?: "")
+        .trim().replace("\\", "").replace("\"", "")
+
 android {
     namespace = "com.satisebika.hardware"
 
@@ -21,6 +31,8 @@ android {
         versionCode = envVersionCode ?: 1
         versionName = envVersionName ?: "0.1.0-dev"
         vectorDrawables.useSupportLibrary = true
+        buildConfigField("String", "SUPABASE_URL", "\"${buildSetting("SUPABASE_URL")}\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"${buildSetting("SUPABASE_PUBLISHABLE_KEY")}\"")
     }
 
     signingConfigs {

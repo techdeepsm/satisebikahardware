@@ -12,11 +12,18 @@ import com.satisebika.hardware.core.common.ApplicationScope
 import com.satisebika.hardware.core.common.Dispatcher
 import com.satisebika.hardware.core.data.DataStoreUserPreferencesRepository
 import com.satisebika.hardware.core.data.LogAnalyticsTracker
-import com.satisebika.hardware.core.data.seed.SeedCatalogueRepository
-import com.satisebika.hardware.core.data.seed.SeedContentRepository
-import com.satisebika.hardware.core.data.seed.SeedFeatureFlagRepository
-import com.satisebika.hardware.core.data.seed.SeedHomeLayoutRepository
-import com.satisebika.hardware.core.data.seed.SeedStoreSettingsRepository
+import androidx.room.Room
+import com.satisebika.hardware.core.data.CachedCatalogueRepository
+import com.satisebika.hardware.core.data.CachedContentRepository
+import com.satisebika.hardware.core.data.CachedFeatureFlagRepository
+import com.satisebika.hardware.core.data.CachedHomeLayoutRepository
+import com.satisebika.hardware.core.data.CachedStoreSettingsRepository
+import com.satisebika.hardware.core.data.SupabaseCatalogueSync
+import com.satisebika.hardware.core.data.local.CacheDao
+import com.satisebika.hardware.core.data.local.CacheDatabase
+import com.satisebika.hardware.core.domain.CatalogueSync
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import com.satisebika.hardware.core.domain.CatalogueRepository
 import com.satisebika.hardware.core.domain.ContentRepository
 import com.satisebika.hardware.core.domain.FeatureFlagRepository
@@ -38,11 +45,12 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
-    @Binds abstract fun catalogue(impl: SeedCatalogueRepository): CatalogueRepository
-    @Binds abstract fun storeSettings(impl: SeedStoreSettingsRepository): StoreSettingsRepository
-    @Binds abstract fun featureFlags(impl: SeedFeatureFlagRepository): FeatureFlagRepository
-    @Binds abstract fun homeLayout(impl: SeedHomeLayoutRepository): HomeLayoutRepository
-    @Binds abstract fun content(impl: SeedContentRepository): ContentRepository
+    @Binds abstract fun catalogue(impl: CachedCatalogueRepository): CatalogueRepository
+    @Binds abstract fun storeSettings(impl: CachedStoreSettingsRepository): StoreSettingsRepository
+    @Binds abstract fun featureFlags(impl: CachedFeatureFlagRepository): FeatureFlagRepository
+    @Binds abstract fun homeLayout(impl: CachedHomeLayoutRepository): HomeLayoutRepository
+    @Binds abstract fun content(impl: CachedContentRepository): ContentRepository
+    @Binds abstract fun sync(impl: SupabaseCatalogueSync): CatalogueSync
     @Binds abstract fun userPreferences(impl: DataStoreUserPreferencesRepository): UserPreferencesRepository
     @Binds abstract fun analytics(impl: LogAnalyticsTracker): AnalyticsTracker
 }
@@ -71,4 +79,20 @@ object CoreProvidesModule {
         scope = CoroutineScope(scope.coroutineContext + io),
         produceFile = { context.preferencesDataStoreFile("user_preferences") },
     )
+
+    @Provides @Singleton
+    fun okHttpClient(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    @Provides @Singleton
+    fun cacheDatabase(@ApplicationContext context: Context): CacheDatabase =
+        Room.databaseBuilder(context, CacheDatabase::class.java, "satisebika-cache.db")
+            // Only a cache of server data: rebuilding it on a schema change loses nothing.
+            .fallbackToDestructiveMigration(dropAllTables = true)
+            .build()
+
+    @Provides
+    fun cacheDao(database: CacheDatabase): CacheDao = database.cacheDao()
 }

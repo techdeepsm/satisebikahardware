@@ -57,3 +57,26 @@ class RecordingAnalyticsTracker : AnalyticsTracker {
         events += event
     }
 }
+
+class FakeCatalogueRepository(
+    categories: List<com.satisebika.hardware.core.model.Category> = emptyList(),
+    products: List<com.satisebika.hardware.core.model.Product> = emptyList(),
+) : com.satisebika.hardware.core.domain.CatalogueRepository {
+    val categories = MutableStateFlow(categories)
+    val products = MutableStateFlow(products)
+    override fun observeCategories() = categories
+    override fun observeProducts() = products
+    override fun observeProduct(id: String) =
+        kotlinx.coroutines.flow.flowOf(products.value.firstOrNull { it.id == id })
+}
+
+class FakeCatalogueSync(configured: Boolean = true) : com.satisebika.hardware.core.domain.CatalogueSync {
+    val mutableState = MutableStateFlow(com.satisebika.hardware.core.domain.SyncState(remoteConfigured = configured))
+    override val state = mutableState
+    var refreshCount = 0
+        private set
+    override suspend fun refresh() {
+        refreshCount++
+    }
+    override suspend fun refreshIfStale(maxAgeMillis: Long) = refresh()
+}

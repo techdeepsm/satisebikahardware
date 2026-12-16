@@ -51,7 +51,8 @@ fun AppShell(features: List<CustomerFeature>, bottomBar: List<CustomerFeature>) 
     val navController = rememberNavController()
     val navigator = remember(navController) { NavControllerNavigator(navController) }
     val backStack by navController.currentBackStackEntryAsState()
-    val currentRoute = backStack?.destination?.route
+    // A destination's route can carry optional arguments ("catalogue?category={category}"); compare the base.
+    val currentRoute = backStack?.destination?.route?.substringBefore('?')
     val tabRoutes = bottomBar.map { it.route }.toSet()
     val onTab = currentRoute == null || currentRoute in tabRoutes
 
@@ -95,7 +96,7 @@ fun AppShell(features: List<CustomerFeature>, bottomBar: List<CustomerFeature>) 
                 ) {
                     bottomBar.forEach { feature ->
                         val entry = feature.bottomBar ?: return@forEach
-                        val selected = backStack?.destination?.hierarchy?.any { it.route == feature.route } == true
+                        val selected = backStack?.destination?.hierarchy?.any { it.route?.substringBefore('?') == feature.route } == true
                         NavigationBarItem(
                             selected = selected,
                             onClick = { navigator.openTab(feature.route) },
@@ -136,8 +137,11 @@ private fun BrandMark(modifier: Modifier = Modifier) {
 /** Navigation for features. Routes that aren't registered (a feature switched off) are ignored. */
 private class NavControllerNavigator(private val navController: NavHostController) : AppNavigator {
     override fun navigate(route: String) {
-        val known = navController.graph.findNode(route.substringBefore('?').substringBefore('/')) != null
-        if (known) navController.navigate(route) { launchSingleTop = true }
+        // A route whose feature is switched off isn't registered; navigating there is simply skipped.
+        try {
+            navController.navigate(route) { launchSingleTop = true }
+        } catch (ignored: IllegalArgumentException) {
+        }
     }
 
     fun openTab(route: String) {
@@ -148,7 +152,6 @@ private class NavControllerNavigator(private val navController: NavHostControlle
         }
     }
 
-    // Catalogue and product screens arrive in phase (b); until then these are no-ops.
     override fun openProduct(productId: String) = navigate("product/$productId")
     override fun openCategory(categoryId: String) = navigate("catalogue?category=$categoryId")
     override fun back() {

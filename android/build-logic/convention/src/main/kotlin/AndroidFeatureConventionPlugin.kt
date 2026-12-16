@@ -17,7 +17,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             dependencies {
                 listOf(
                     ":core:common", ":core:model", ":core:domain", ":core:analytics",
-                    ":core:designsystem", ":core:localisation", ":core:featureapi",
+                    ":core:designsystem", ":core:localisation", ":core:featureapi", ":core:ui",
                 ).forEach { add("implementation", project(it)) }
                 add("testImplementation", project(":core:testing"))
 

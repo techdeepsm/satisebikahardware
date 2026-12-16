@@ -8,7 +8,8 @@
 | `core:model` | Plain data classes: catalogue, store settings, feature flags, home sections, permissions. |
 | `core:common` | Pure Kotlin helpers: store-hours logic, search matching, clock, dispatchers. |
 | `core:domain` | Repository interfaces and use cases (store status, active features, home layout). |
-| `core:data` | Repository implementations. Phase (a) serves seed data; phase (b) adds Room + Supabase behind the same interfaces. |
+| `core:data` | Repository implementations over a Room cache, filled from Supabase (REST) by `SupabaseCatalogueSync`. Until the first download the repositories serve the built-in `SeedData`. |
+| `core:ui` | Composables shared by features: product card, photo, stock tag, price. |
 | `core:designsystem` | Theme, colours, Hind Siliguri / Baloo Da 2 fonts, shared components (`BrandCard`, `IconBadge`, `Tag`, `StatusPill`). |
 | `core:localisation` | `LocalizedText.resolve()`, `tr(bn, en)`, Bengali digits and time formatting. |
 | `core:featureapi` | The contracts every feature implements, and the `FeatureRegistry`. |
@@ -18,6 +19,17 @@
 | `feature:*` | One module per feature. Gradle includes every folder under `feature/` automatically. |
 
 Features depend on `core:*` only, never on each other or on `app`.
+
+## Data flow
+
+```
+Supabase (Postgres + RLS) --REST--> SupabaseRestClient --> SupabaseCatalogueSync --> Room cache --> Cached*Repository --> ViewModels
+```
+
+- Screens only ever read the Room cache, so the app opens instantly and works offline.
+- A refresh runs when the app starts, when it returns to the front after 5 minutes, and on pull-to-refresh. A refresh replaces the whole snapshot in one transaction.
+- The cache is disposable: a schema change rebuilds it and the next refresh refills it.
+- Live (realtime) updates come with the admin screens, which are what change the data.
 
 ## Feature registry
 

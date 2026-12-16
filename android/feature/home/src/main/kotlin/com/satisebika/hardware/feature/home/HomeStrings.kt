@@ -13,11 +13,6 @@ internal object HomeStrings {
     val holiday = tr("আজ ছুটি", "Holiday today")
     val categories = tr("বিভাগ", "Categories")
     val featured = tr("বিশেষ পণ্য", "Featured products")
-    val perUnit = tr("প্রতি", "per")
     val loading = tr("লোড হচ্ছে…", "Loading…")
     val productCountSuffix = tr("টি পণ্য", " products")
-    val inStock = tr("স্টকে আছে", "In stock")
-    val lowStock = tr("অল্প আছে", "Low stock")
-    val outOfStock = tr("স্টকে নেই", "Out of stock")
-    val askPrice = tr("দাম জানতে যোগাযোগ করুন", "Contact us for price")
 }

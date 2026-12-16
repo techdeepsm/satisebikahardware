@@ -83,6 +83,7 @@ object SeedData {
     )
 
     val homeSections = listOf(
+        HomeSection("s-search", HomeSectionTypes.SEARCH_BAR, sortOrder = 0),
         HomeSection("s-banners", HomeSectionTypes.BANNER_CAROUSEL, sortOrder = 1),
         HomeSection("s-status", HomeSectionTypes.STORE_STATUS, sortOrder = 2),
         HomeSection("s-notices", HomeSectionTypes.NOTICE_STRIP, sortOrder = 3),
