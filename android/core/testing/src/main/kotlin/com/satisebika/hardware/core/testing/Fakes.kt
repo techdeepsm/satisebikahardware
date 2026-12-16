@@ -80,3 +80,22 @@ class FakeCatalogueSync(configured: Boolean = true) : com.satisebika.hardware.co
     }
     override suspend fun refreshIfStale(maxAgeMillis: Long) = refresh()
 }
+
+/** Keeps submitted enquiries in memory; [online] decides whether they count as sent. */
+class FakeEnquiryRepository(var online: Boolean = true) : com.satisebika.hardware.core.domain.EnquiryRepository {
+    val submitted = mutableListOf<com.satisebika.hardware.core.model.Enquiry>()
+    val waiting = MutableStateFlow(0)
+    var sendRequests = 0
+
+    override suspend fun submit(enquiry: com.satisebika.hardware.core.model.Enquiry): Boolean {
+        submitted += enquiry
+        if (!online) waiting.update { it + 1 }
+        return online
+    }
+
+    override fun observeWaitingCount() = waiting
+
+    override fun requestSend() {
+        sendRequests++
+    }
+}

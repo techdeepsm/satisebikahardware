@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,18 +32,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.analytics.AnalyticsEvents
 import com.satisebika.hardware.core.analytics.AnalyticsTracker
+import com.satisebika.hardware.core.analytics.ContactSource
 import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.designsystem.component.EmptyState
 import com.satisebika.hardware.core.designsystem.component.SkeletonBlock
 import com.satisebika.hardware.core.domain.CatalogueRepository
+import com.satisebika.hardware.core.domain.ContactOptions
+import com.satisebika.hardware.core.domain.ObserveContactOptionsUseCase
+import com.satisebika.hardware.core.domain.StoreSettingsRepository
+import com.satisebika.hardware.core.featureapi.AppNavigator
+import com.satisebika.hardware.core.featureapi.Routes
 import com.satisebika.hardware.core.localisation.LocalAppLanguage
 import com.satisebika.hardware.core.localisation.resolve
 import com.satisebika.hardware.core.model.Category
 import com.satisebika.hardware.core.model.Product
+import com.satisebika.hardware.core.ui.ContactButtons
+import com.satisebika.hardware.core.ui.ContactStrings
 import com.satisebika.hardware.core.ui.PriceText
 import com.satisebika.hardware.core.ui.ProductImage
 import com.satisebika.hardware.core.ui.StockTag
 import com.satisebika.hardware.core.ui.formatPrice
+import com.satisebika.hardware.core.ui.rememberContactLauncher
 import com.satisebika.hardware.core.ui.unitLine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -54,38 +64,82 @@ import javax.inject.Inject
 sealed interface ProductDetailUiState {
     data object Loading : ProductDetailUiState
     data object NotFound : ProductDetailUiState
-    data class Ready(val product: Product, val category: Category?) : ProductDetailUiState
+    data class Ready(
+        val product: Product,
+        val category: Category?,
+        val phone: String = "",
+        val whatsapp: String = "",
+        val contact: ContactOptions = ContactOptions.None,
+    ) : ProductDetailUiState
 }
 
 @HiltViewModel
 class ProductDetailViewModel @Inject constructor(
     savedState: SavedStateHandle,
     catalogue: CatalogueRepository,
+    settings: StoreSettingsRepository,
+    contactOptions: ObserveContactOptionsUseCase,
     private val analytics: AnalyticsTracker,
 ) : ViewModel() {
     val productId: String = savedState.get<String>(ARG_PRODUCT).orEmpty()
 
     val uiState: StateFlow<ProductDetailUiState> =
-        combine(catalogue.observeProduct(productId), catalogue.observeCategories()) { product, categories ->
+        combine(
+            catalogue.observeProduct(productId),
+            catalogue.observeCategories(),
+            settings.observeSettings(),
+            contactOptions(onProductPage = true),
+        ) { product, categories, store, contact ->
             if (product == null) {
                 ProductDetailUiState.NotFound
             } else {
-                ProductDetailUiState.Ready(product, categories.firstOrNull { it.id == product.categoryId })
+                ProductDetailUiState.Ready(
+                    product = product,
+                    category = categories.firstOrNull { it.id == product.categoryId },
+                    phone = store.phone,
+                    whatsapp = store.whatsapp,
+                    contact = contact,
+                )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProductDetailUiState.Loading)
 
     fun onShown() = analytics.log(AnalyticsEvents.productViewed(productId))
+    fun onCall() = analytics.log(AnalyticsEvents.callTapped(ContactSource.PRODUCT, productId))
+    fun onWhatsapp() = analytics.log(AnalyticsEvents.whatsappTapped(ContactSource.PRODUCT, productId))
 }
 
 @Composable
-fun ProductDetailScreen(viewModel: ProductDetailViewModel = hiltViewModel()) {
+fun ProductDetailScreen(navigator: AppNavigator, viewModel: ProductDetailViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel.productId) { viewModel.onShown() }
-    ProductDetailContent(state)
+    val language = LocalAppLanguage.current
+    val launcher = rememberContactLauncher()
+    ProductDetailContent(
+        state = state,
+        onCall = { ready ->
+            viewModel.onCall()
+            launcher.call(ready.phone)
+        },
+        onWhatsapp = { ready ->
+            viewModel.onWhatsapp()
+            val message = ContactStrings.whatsappMessage(
+                language = language,
+                productName = ready.product.name.get(language),
+                unit = ready.product.unit.get(language),
+            )
+            launcher.whatsapp(ready.whatsapp, message)
+        },
+        onEnquiry = { ready -> navigator.navigate(Routes.enquiry(ready.product.id)) },
+    )
 }
 
 @Composable
-internal fun ProductDetailContent(state: ProductDetailUiState) {
+internal fun ProductDetailContent(
+    state: ProductDetailUiState,
+    onCall: (ProductDetailUiState.Ready) -> Unit = {},
+    onWhatsapp: (ProductDetailUiState.Ready) -> Unit = {},
+    onEnquiry: (ProductDetailUiState.Ready) -> Unit = {},
+) {
     when (state) {
         ProductDetailUiState.Loading -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SkeletonBlock(height = 240.dp)
@@ -93,15 +147,28 @@ internal fun ProductDetailContent(state: ProductDetailUiState) {
             SkeletonBlock(height = 60.dp)
         }
         ProductDetailUiState.NotFound -> EmptyState(CatalogueStrings.notFound.resolve())
-        is ProductDetailUiState.Ready -> ProductDetailBody(state.product, state.category)
+        is ProductDetailUiState.Ready -> Column(Modifier.fillMaxSize()) {
+            ProductDetailBody(state.product, state.category, Modifier.weight(1f))
+            // Always in reach at the bottom, however long the page is.
+            if (state.contact.any) {
+                Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    ContactButtons(
+                        onCall = if (state.contact.call) { { onCall(state) } } else null,
+                        onWhatsapp = if (state.contact.whatsapp) { { onWhatsapp(state) } } else null,
+                        onEnquiry = if (state.contact.enquiry) { { onEnquiry(state) } } else null,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun ProductDetailBody(product: Product, category: Category?) {
+private fun ProductDetailBody(product: Product, category: Category?, modifier: Modifier = Modifier) {
     val language = LocalAppLanguage.current
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Photos(product.imageUrls)

@@ -122,3 +122,18 @@ data class RemoteSnapshot(
     val flags: List<FeatureFlagDto>,
     val sections: List<HomeSectionDto>,
 )
+
+/** One row of public.enquiries as the phone sends it. Status and timestamps are set by the server. */
+@Serializable
+data class EnquiryDto(
+    val id: String,
+    val name: String,
+    val phone: String,
+    @SerialName("product_id") val productId: String?,
+    @SerialName("product_name") val productName: String?,
+    val quantity: String?,
+    val message: String?,
+    @SerialName("callback_time") val callbackTime: String,
+    val language: String,
+    @SerialName("created_on_device") val createdOnDevice: String,
+)

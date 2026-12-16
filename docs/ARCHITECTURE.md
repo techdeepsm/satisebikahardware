@@ -6,13 +6,13 @@
 |---|---|
 | `app` | Application class, `MainActivity`, the app shell (top bar, bottom bar, NavHost). It names no feature. |
 | `core:model` | Plain data classes: catalogue, store settings, feature flags, home sections, permissions. |
-| `core:common` | Pure Kotlin helpers: store-hours logic, search matching, clock, dispatchers. |
-| `core:domain` | Repository interfaces and use cases (store status, active features, home layout). |
-| `core:data` | Repository implementations over a Room cache, filled from Supabase (REST) by `SupabaseCatalogueSync`. Until the first download the repositories serve the built-in `SeedData`. |
-| `core:ui` | Composables shared by features: product card, photo, stock tag, price. |
+| `core:common` | Pure Kotlin helpers: store-hours logic, search matching, Indian phone numbers, call/WhatsApp/map links, clock, dispatchers. |
+| `core:domain` | Repository interfaces and use cases (store status, active features, home layout, enquiry rules and submit, contact options). |
+| `core:data` | Repository implementations over a Room cache, filled from Supabase (REST) by `SupabaseCatalogueSync`. Until the first download the repositories serve the built-in `SeedData`. Also the enquiry outbox (`OutboxEnquiryRepository`, `EnquirySendWorker`). |
+| `core:ui` | Composables shared by features: product card, photo, stock tag, price, Call/WhatsApp/Enquire buttons and the launcher that opens the dialer, WhatsApp or maps. |
 | `core:designsystem` | Theme, colours, Hind Siliguri / Baloo Da 2 fonts, shared components (`BrandCard`, `IconBadge`, `Tag`, `StatusPill`). |
 | `core:localisation` | `LocalizedText.resolve()`, `tr(bn, en)`, Bengali digits and time formatting. |
-| `core:featureapi` | The contracts every feature implements, and the `FeatureRegistry`. |
+| `core:featureapi` | The contracts every feature implements, the `FeatureRegistry`, and `Routes` (the routes one feature may open in another). |
 | `core:analytics` | Event catalogue and tracker interface. |
 | `core:commerce-api` | Interfaces only (cart, orders, payments, coupons, reviews, chat) so commerce can be added later without reshaping the app. |
 | `core:testing` | Fakes and test rules. |
@@ -30,6 +30,24 @@ Supabase (Postgres + RLS) --REST--> SupabaseRestClient --> SupabaseCatalogueSync
 - A refresh runs when the app starts, when it returns to the front after 5 minutes, and on pull-to-refresh. A refresh replaces the whole snapshot in one transaction.
 - The cache is disposable: a schema change rebuilds it and the next refresh refills it.
 - Live (realtime) updates come with the admin screens, which are what change the data.
+
+### Enquiries (outbox)
+
+```
+Enquiry form --> SubmitEnquiryUseCase (checks) --> Room outbox --> SupabaseRestClient.insert --> public.enquiries
+                                                         \--> EnquirySendWorker (WorkManager, when online)
+```
+
+- An enquiry is written to the outbox first, so it survives no signal, the app closing and a restart.
+- One quick send is tried at once; if it fails, WorkManager sends it when the phone is online, with back-off.
+- Each enquiry carries an id made on the phone, so a retry after a lost answer is stored once (HTTP 409 counts as sent).
+- A row the server refuses for good (HTTP 400/413/422) is dropped so it can't block the queue; a wrong key, a busy server or the rate limit (HTTP 429) keeps it for later.
+- The outbox database (`satisebika-outbox.db`) is never rebuilt destructively. A schema change there needs a real Room migration.
+- On the server, customers can only insert into `enquiries`; they can't read any back. A trigger sets status, timestamps and refuses more than 5 enquiries per number per hour (or 30 per minute overall).
+
+### Opening another feature
+
+Features never depend on each other. A product page opens the form with `navigator.navigate(Routes.enquiry(productId))`. If the enquiry feature is switched off its route isn't registered and the call does nothing; the buttons are hidden anyway by `ObserveContactOptionsUseCase`.
 
 ## Feature registry
 

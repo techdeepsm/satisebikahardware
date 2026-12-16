@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.domain.AppInfo
 import com.satisebika.hardware.core.domain.CatalogueSync
+import com.satisebika.hardware.core.domain.EnquiryRepository
 import com.satisebika.hardware.core.domain.FeatureFlagRepository
 import com.satisebika.hardware.core.domain.UserPreferencesRepository
 import com.satisebika.hardware.core.featureapi.CustomerFeature
@@ -36,6 +37,7 @@ class MainViewModel @Inject constructor(
     registry: FeatureRegistry,
     appInfo: AppInfo,
     private val sync: CatalogueSync,
+    private val enquiries: EnquiryRepository,
 ) : ViewModel() {
     val uiState: StateFlow<MainUiState> =
         combine(preferences.preferences, flags.observeFlags()) { prefs, current ->
@@ -49,6 +51,8 @@ class MainViewModel @Inject constructor(
     init {
         // Fetch the latest catalogue in the background; screens show the saved copy meanwhile.
         viewModelScope.launch { sync.refresh() }
+        // Enquiries made offline earlier go out as soon as there is a connection.
+        enquiries.requestSend()
     }
 
     /** Called when the app comes back to the front, so long-open apps pick up the owner's edits. */
