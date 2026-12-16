@@ -1,6 +1,7 @@
 package com.satisebika.hardware.core.designsystem
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -17,6 +18,7 @@ val HindSiliguri = FontFamily(
 )
 
 /** Headings: Baloo Da 2 is a variable font; one file serves every weight (API 26+, regular below). */
+@OptIn(ExperimentalTextApi::class)
 val BalooDa2 = FontFamily(
     Font(R.font.baloo_da_2, FontWeight.Medium, variationSettings = FontVariation.Settings(FontVariation.weight(500))),
     Font(R.font.baloo_da_2, FontWeight.SemiBold, variationSettings = FontVariation.Settings(FontVariation.weight(600))),
