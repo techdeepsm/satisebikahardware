@@ -63,6 +63,9 @@ internal data class RoleDto(
     fun toModel() = StaffRole(id, LocalizedText(nameBn, nameEn), permissions.toSet(), isSystem)
 }
 
+/** Bookkeeping columns left out of the activity log's changed fields. */
+private val HIDDEN_FIELDS = setOf("id", "user_id", "updated_at", "created_at", "created_by", "schema_version", "invited_by")
+
 @Serializable
 internal data class AuditDto(
     val id: Long,
@@ -92,10 +95,6 @@ internal data class AuditDto(
                 }
             }
         return AuditEntry(id, parseInstant(at), actorEmail, tableName, label, kind, lines)
-    }
-
-    private companion object {
-        val HIDDEN_FIELDS = setOf("id", "user_id", "updated_at", "created_at", "created_by", "schema_version", "invited_by")
     }
 }
 
