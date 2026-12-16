@@ -7,10 +7,13 @@ import com.satisebika.hardware.core.domain.CatalogueSync
 import com.satisebika.hardware.core.domain.EnquiryRepository
 import com.satisebika.hardware.core.domain.FeatureFlagRepository
 import com.satisebika.hardware.core.domain.KeepContentFresh
+import com.satisebika.hardware.core.domain.StoreSettingsRepository
 import com.satisebika.hardware.core.domain.UserPreferencesRepository
 import com.satisebika.hardware.core.featureapi.CustomerFeature
 import com.satisebika.hardware.core.featureapi.FeatureRegistry
+import com.satisebika.hardware.core.model.StoreTheme
 import com.satisebika.hardware.core.model.UserPreferences
+import com.satisebika.hardware.core.model.languageOr
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,7 +27,10 @@ sealed interface MainUiState {
     data object Loading : MainUiState
 
     data class Ready(
+        /** The person's preferences, with the language already falling back to the shop's default. */
         val preferences: UserPreferences,
+        /** The owner's colour preset. */
+        val storeTheme: StoreTheme,
         /** Every active customer feature (its screens are registered). */
         val features: List<CustomerFeature>,
         /** The subset shown in the bottom bar, in order. */
@@ -36,6 +42,7 @@ sealed interface MainUiState {
 class MainViewModel @Inject constructor(
     preferences: UserPreferencesRepository,
     flags: FeatureFlagRepository,
+    settings: StoreSettingsRepository,
     registry: FeatureRegistry,
     appInfo: AppInfo,
     private val sync: CatalogueSync,
@@ -45,9 +52,10 @@ class MainViewModel @Inject constructor(
     private var liveJob: Job? = null
 
     val uiState: StateFlow<MainUiState> =
-        combine(preferences.preferences, flags.observeFlags()) { prefs, current ->
+        combine(preferences.preferences, flags.observeFlags(), settings.observeSettings()) { prefs, current, store ->
             MainUiState.Ready(
-                preferences = prefs,
+                preferences = prefs.copy(language = prefs.languageOr(store.defaultLanguage)),
+                storeTheme = store.theme,
                 features = registry.activeCustomerFeatures(current, appInfo.versionCode),
                 bottomBar = registry.bottomBar(current, appInfo.versionCode),
             )

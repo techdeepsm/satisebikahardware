@@ -6,6 +6,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import com.satisebika.hardware.core.model.StoreTheme
 
 private val SatisebikaShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
@@ -18,10 +19,11 @@ private val SatisebikaShapes = Shapes(
 @Composable
 fun SatisebikaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    storeTheme: StoreTheme = StoreTheme.CLASSIC,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = storeColorScheme(storeTheme, darkTheme),
         typography = SatisebikaTypography,
         shapes = SatisebikaShapes,
         content = content,
