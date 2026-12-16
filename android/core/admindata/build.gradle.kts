@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
+    implementation(libs.androidx.exifinterface)
 
     testImplementation(project(":core:testing"))
     testImplementation(libs.okhttp.mockwebserver)

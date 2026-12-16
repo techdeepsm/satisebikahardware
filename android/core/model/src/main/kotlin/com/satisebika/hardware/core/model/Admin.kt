@@ -61,6 +61,9 @@ enum class AdminError {
 
     /** Something on the server went wrong. */
     SERVER,
+
+    /** A picked file (a photo) could not be read on the phone. Nothing was sent. */
+    BAD_FILE,
 }
 
 /** The outcome of an admin read or save. */

@@ -10,7 +10,7 @@
 | `core:domain` | Repository interfaces and use cases (store status, active features, home layout, enquiry rules and submit, contact options). |
 | `core:data` | Repository implementations over a Room cache, filled from Supabase (REST) by `SupabaseCatalogueSync`. Until the first download the repositories serve the built-in `SeedData`. Also the enquiry outbox (`OutboxEnquiryRepository`, `EnquirySendWorker`). |
 | `core:auth` | Admin sign-in with Supabase Auth (`SupabaseAdminAuthRepository`): password sign-in, token renewal, the `admin_whoami` check, and the sign-in kept on the phone encrypted with an Android Keystore key. |
-| `core:admindata` | What the admin screens read and change on Supabase, as the signed-in admin: `AdminRestClient` (REST with the admin's token; every reply mapped to `AdminResult`), the enquiries inbox and the dashboard numbers. The server's row level security decides what each role may do. |
+| `core:admindata` | What the admin screens read and change on Supabase, as the signed-in admin: `AdminRestClient` (REST with the admin's token; every reply mapped to `AdminResult`), the enquiries inbox, the dashboard numbers, products and categories (`SupabaseAdminCatalogueRepository`) and photo upload (`AndroidAdminMediaRepository`: shrinks a picked photo to 1280 px and about 200 KB, then stores it in the public `media` bucket). The server's row level security decides what each role may do. |
 | `core:ui` | Composables shared by features: product card, photo, stock tag, price, Call/WhatsApp/Enquire buttons and the launcher that opens the dialer, WhatsApp or maps. |
 | `core:designsystem` | Theme, colours, Hind Siliguri / Baloo Da 2 fonts, shared components (`BrandCard`, `IconBadge`, `Tag`, `StatusPill`). |
 | `core:localisation` | `LocalizedText.resolve()`, `tr(bn, en)`, Bengali digits and time formatting. |
@@ -39,8 +39,11 @@ Supabase (Postgres + RLS) --REST--> SupabaseRestClient --> SupabaseCatalogueSync
 Admin screen --> ViewModel --> Admin*Repository (core:admindata) --REST + admin token--> Postgres (RLS, triggers) --> content_version --> every phone refreshes
 ```
 
+- Admin modules so far: `feature:admin-enquiries` (inbox), `feature:admin-products` (Products tile: list, add, edit, duplicate, archive, photos; Stock tile: change many products' stock at once) and `feature:admin-categories` (add, rename, reorder, hide, picture).
+- Products are archived, never deleted, so old enquiries still name them. A save never changes a product's archived state: that has its own button and needs `products.archive`. A database trigger lets someone with only `stock.edit` change stock and nothing else.
+- Photos are uploaded as soon as they're picked, so saving a product only sends their addresses.
 - Admin screens talk to Supabase directly, not through the Room cache, because what they show must be what the server holds now.
-- Every call returns `AdminResult`: `Ok`, or `Failed` with `OFFLINE`, `SIGNED_OUT`, `NOT_ALLOWED` (the server's rules said no; its message comes along) or `SERVER`. Nothing is saved on the phone for later, so a failed change is shown at once.
+- Every call returns `AdminResult`: `Ok`, or `Failed` with `OFFLINE`, `SIGNED_OUT`, `NOT_ALLOWED` (the server's rules said no; its message comes along), `BAD_FILE` (a photo that couldn't be read) or `SERVER`. Nothing is saved on the phone for later, so a failed change is shown at once.
 - The server checks every change: row level security by permission, triggers that limit which columns a role may change (staff with only `stock.edit` can change stock and nothing else), and `audit_log`, which records who changed what.
 
 ### Enquiries (outbox)

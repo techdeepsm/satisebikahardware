@@ -1,7 +1,9 @@
 package com.satisebika.hardware.core.admindata
 
+import com.satisebika.hardware.core.domain.AdminCatalogueRepository
 import com.satisebika.hardware.core.domain.AdminDashboardRepository
 import com.satisebika.hardware.core.domain.AdminEnquiryRepository
+import com.satisebika.hardware.core.domain.AdminMediaRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -13,4 +15,8 @@ abstract class AdminDataModule {
     @Binds abstract fun enquiries(impl: SupabaseAdminEnquiryRepository): AdminEnquiryRepository
 
     @Binds abstract fun dashboard(impl: SupabaseAdminDashboardRepository): AdminDashboardRepository
+
+    @Binds abstract fun catalogue(impl: SupabaseAdminCatalogueRepository): AdminCatalogueRepository
+
+    @Binds abstract fun media(impl: AndroidAdminMediaRepository): AdminMediaRepository
 }
