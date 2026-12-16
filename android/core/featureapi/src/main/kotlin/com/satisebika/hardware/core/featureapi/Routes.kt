@@ -17,6 +17,8 @@ object Routes {
     const val ADMIN_PRODUCTS = "admin/products"
     const val ADMIN_STOCK = "admin/stock"
     const val ADMIN_CATEGORIES = "admin/categories"
+    const val ADMIN_BANNERS = "admin/banners"
+    const val ADMIN_NOTICES = "admin/notices"
     const val ARG_PRODUCT_ID = "productId"
 
     /** The enquiry form, about [productId] when there is one. */

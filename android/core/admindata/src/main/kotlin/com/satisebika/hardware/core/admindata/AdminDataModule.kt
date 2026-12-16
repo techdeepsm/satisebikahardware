@@ -1,6 +1,7 @@
 package com.satisebika.hardware.core.admindata
 
 import com.satisebika.hardware.core.domain.AdminCatalogueRepository
+import com.satisebika.hardware.core.domain.AdminContentRepository
 import com.satisebika.hardware.core.domain.AdminDashboardRepository
 import com.satisebika.hardware.core.domain.AdminEnquiryRepository
 import com.satisebika.hardware.core.domain.AdminMediaRepository
@@ -19,4 +20,6 @@ abstract class AdminDataModule {
     @Binds abstract fun catalogue(impl: SupabaseAdminCatalogueRepository): AdminCatalogueRepository
 
     @Binds abstract fun media(impl: AndroidAdminMediaRepository): AdminMediaRepository
+
+    @Binds abstract fun content(impl: SupabaseAdminContentRepository): AdminContentRepository
 }
