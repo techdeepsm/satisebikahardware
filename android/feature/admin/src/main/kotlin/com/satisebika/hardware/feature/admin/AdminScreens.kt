@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
@@ -53,6 +54,7 @@ import com.satisebika.hardware.core.featureapi.AppNavigator
 import com.satisebika.hardware.core.featureapi.Routes
 import com.satisebika.hardware.core.localisation.resolve
 import com.satisebika.hardware.core.model.AdminAccount
+import com.satisebika.hardware.core.model.CreateLoginResult
 
 /** The admin route: sign-in when signed out, the admin home when signed in. */
 @Composable
@@ -60,19 +62,36 @@ internal fun AdminEntryScreen(navigator: AppNavigator, viewModel: AdminViewModel
     val state by viewModel.state.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
+    val createForm by viewModel.createForm.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.recheck() }
 
     AdminPage {
         when (val current = state) {
             AdminUiState.Restoring -> Loading()
-            AdminUiState.SignedOut -> SignInContent(
-                form = form,
-                onEmail = viewModel::onEmailChange,
-                onPassword = viewModel::onPasswordChange,
-                onTogglePassword = viewModel::onTogglePassword,
-                onSubmit = viewModel::signIn,
-                onBack = navigator::back,
-            )
+            AdminUiState.SignedOut -> {
+                val creating = createForm
+                if (creating != null) {
+                    CreateLoginContent(
+                        form = creating,
+                        onEmail = viewModel::onCreateEmail,
+                        onPassword = viewModel::onCreatePassword,
+                        onRepeat = viewModel::onCreateRepeat,
+                        onTogglePassword = viewModel::onToggleCreatePassword,
+                        onSubmit = viewModel::createLogin,
+                        onClose = viewModel::closeCreateLogin,
+                    )
+                } else {
+                    SignInContent(
+                        form = form,
+                        onEmail = viewModel::onEmailChange,
+                        onPassword = viewModel::onPasswordChange,
+                        onTogglePassword = viewModel::onTogglePassword,
+                        onSubmit = viewModel::signIn,
+                        onCreateLogin = viewModel::openCreateLogin,
+                        onBack = navigator::back,
+                    )
+                }
+            }
             is AdminUiState.SignedIn -> AdminHomeContent(
                 account = current.account,
                 tools = current.tools,
@@ -115,6 +134,7 @@ private fun SignInContent(
     onPassword: (String) -> Unit,
     onTogglePassword: () -> Unit,
     onSubmit: () -> Unit,
+    onCreateLogin: () -> Unit,
     onBack: () -> Unit,
 ) {
     BrandCard(Modifier.fillMaxWidth()) {
@@ -182,8 +202,126 @@ private fun SignInContent(
                     Text(AdminStrings.signIn.resolve())
                 }
             }
+            TextButton(onClick = onCreateLogin, enabled = !form.submitting, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(AdminStrings.newStaffLink.resolve())
+            }
             TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(AdminStrings.backToShop.resolve())
+            }
+        }
+    }
+}
+
+@Composable
+private fun CreateLoginContent(
+    form: CreateLoginForm,
+    onEmail: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onRepeat: (String) -> Unit,
+    onTogglePassword: () -> Unit,
+    onSubmit: () -> Unit,
+    onClose: () -> Unit,
+) {
+    BrandCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconBadge(Icons.Outlined.PersonAdd, tint = Brand.Gold, container = Brand.Navy, size = 48.dp, iconSize = 26.dp)
+                Column {
+                    Text(AdminStrings.createTitle.resolve(), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        AdminStrings.createBody.resolve(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (form.done) {
+                Text(
+                    (if (form.result == CreateLoginResult.READY) AdminStrings.createReady else AdminStrings.createCheckEmail(form.email)).resolve(),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    AdminStrings.createNextStep.resolve(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(AdminStrings.toSignIn.resolve())
+                }
+                return@Column
+            }
+            OutlinedTextField(
+                value = form.email,
+                onValueChange = onEmail,
+                label = { Text(AdminStrings.email.resolve()) },
+                singleLine = true,
+                enabled = !form.submitting,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val visual = if (form.showPassword) VisualTransformation.None else PasswordVisualTransformation()
+            OutlinedTextField(
+                value = form.password,
+                onValueChange = onPassword,
+                label = { Text(AdminStrings.newPassword.resolve()) },
+                singleLine = true,
+                enabled = !form.submitting,
+                isError = form.tooShort,
+                supportingText = { Text(AdminStrings.passwordRule.resolve()) },
+                visualTransformation = visual,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                trailingIcon = {
+                    IconButton(onClick = onTogglePassword) {
+                        Icon(
+                            if (form.showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            contentDescription = (if (form.showPassword) AdminStrings.hidePassword else AdminStrings.showPassword).resolve(),
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = form.repeat,
+                onValueChange = onRepeat,
+                label = { Text(AdminStrings.repeatPassword.resolve()) },
+                singleLine = true,
+                enabled = !form.submitting,
+                isError = form.mismatch,
+                supportingText = if (form.mismatch) {
+                    { Text(AdminStrings.passwordsDiffer.resolve()) }
+                } else {
+                    null
+                },
+                visualTransformation = visual,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            form.result?.let { result ->
+                Text(
+                    AdminStrings.createError(result).resolve(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Button(
+                onClick = onSubmit,
+                enabled = form.canSubmit,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                if (form.submitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Text(AdminStrings.creating.resolve(), modifier = Modifier.padding(start = 8.dp))
+                } else {
+                    Text(AdminStrings.createButton.resolve())
+                }
+            }
+            TextButton(onClick = onClose, enabled = !form.submitting, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(AdminStrings.toSignIn.resolve())
             }
         }
     }

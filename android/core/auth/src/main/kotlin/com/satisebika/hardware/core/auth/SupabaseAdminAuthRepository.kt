@@ -6,6 +6,7 @@ import com.satisebika.hardware.core.domain.AdminAuthRepository
 import com.satisebika.hardware.core.domain.AdminSignInRules
 import com.satisebika.hardware.core.model.AdminAccount
 import com.satisebika.hardware.core.model.AdminSession
+import com.satisebika.hardware.core.model.CreateLoginResult
 import com.satisebika.hardware.core.model.LocalizedText
 import com.satisebika.hardware.core.model.SignInError
 import com.satisebika.hardware.core.model.SignInResult
@@ -68,6 +69,22 @@ internal class SupabaseAdminAuthRepository @Inject constructor(
             }
         } catch (e: IOException) {
             SignInResult.Failure(SignInError.OFFLINE)
+        }
+    }
+
+    override suspend fun createLogin(email: String, password: String): CreateLoginResult {
+        if (!api.isConfigured) return CreateLoginResult.NOT_CONFIGURED
+        return try {
+            when (api.signUp(AdminSignInRules.cleanEmail(email), password)) {
+                SignUpResult.CONFIRM_BY_EMAIL -> CreateLoginResult.CHECK_EMAIL
+                SignUpResult.SIGNED_UP -> CreateLoginResult.READY
+                SignUpResult.ALREADY_EXISTS -> CreateLoginResult.ALREADY_EXISTS
+                SignUpResult.WEAK_PASSWORD -> CreateLoginResult.WEAK_PASSWORD
+                SignUpResult.TOO_MANY_TRIES -> CreateLoginResult.TOO_MANY_TRIES
+                SignUpResult.SERVER_ERROR -> CreateLoginResult.SERVER
+            }
+        } catch (e: IOException) {
+            CreateLoginResult.OFFLINE
         }
     }
 
