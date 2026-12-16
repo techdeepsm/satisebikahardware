@@ -41,6 +41,14 @@ import com.satisebika.hardware.core.model.EnquiryStatus
 import com.satisebika.hardware.core.model.Product
 import com.satisebika.hardware.core.model.SignInError
 import com.satisebika.hardware.core.model.SignInResult
+import com.satisebika.hardware.core.domain.AdminCatalogueRepository
+import com.satisebika.hardware.core.domain.AdminMediaRepository
+import com.satisebika.hardware.core.domain.ProductRules
+import com.satisebika.hardware.core.model.CategoryDraft
+import com.satisebika.hardware.core.model.ContentStatus
+import com.satisebika.hardware.core.model.LocalizedText
+import com.satisebika.hardware.core.model.ProductDraft
+import com.satisebika.hardware.core.model.StockStatus
 
 /** Swaps Dispatchers.Main for a test dispatcher so view-models can be tested on the JVM. */
 class MainDispatcherRule(val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
@@ -212,5 +220,107 @@ class FakeAdminEnquiryRepository(
         val index = items.indexOfFirst { it.id == id }
         if (index >= 0) items[index] = items[index].copy(internalNote = note.trim().ifBlank { null })
         Unit
+    }
+}
+
+/**
+ * In-memory products and categories for the admin screens. [failures] makes the next call of
+ * that name fail once: "products", "product", "saveProduct", "status", "stock", "categories",
+ * "saveCategory", "reorder", "hidden".
+ */
+class FakeAdminCatalogueRepository(
+    products: List<Product> = emptyList(),
+    categories: List<Category> = emptyList(),
+) : AdminCatalogueRepository {
+    val products = products.toMutableList()
+    val categories = categories.toMutableList()
+    val failures = mutableMapOf<String, AdminError>()
+    val savedDrafts = mutableListOf<ProductDraft>()
+    val stockCalls = mutableListOf<Pair<Set<String>, StockStatus>>()
+    val reorders = mutableListOf<List<String>>()
+    private var nextId = 1
+
+    private fun <T> answer(name: String, value: () -> T): AdminResult<T> {
+        failures.remove(name)?.let { return AdminResult.Failed(it) }
+        return AdminResult.Ok(value())
+    }
+
+    override suspend fun products(): AdminResult<List<Product>> = answer("products") { products.sortedBy { it.sortOrder } }
+
+    override suspend fun product(id: String): AdminResult<Product> {
+        failures.remove("product")?.let { return AdminResult.Failed(it) }
+        return products.firstOrNull { it.id == id }?.let { AdminResult.Ok(it) } ?: AdminResult.Failed(AdminError.NOT_ALLOWED)
+    }
+
+    override suspend fun saveProduct(draft: ProductDraft): AdminResult<Product> = answer("saveProduct") {
+        savedDrafts += draft
+        val id = draft.id ?: "new-${nextId++}"
+        val old = products.firstOrNull { it.id == id }
+        val product = Product(
+            id = id,
+            name = LocalizedText(draft.nameBn.trim(), draft.nameEn.trim()),
+            description = LocalizedText(draft.descriptionBn.trim(), draft.descriptionEn.trim()),
+            categoryId = draft.categoryId,
+            brand = draft.brand.trim().ifBlank { null },
+            unit = LocalizedText(draft.unitBn.trim(), draft.unitEn.trim()),
+            price = ProductRules.parsePrice(draft.price).getOrNull(),
+            showPrice = draft.showPrice,
+            stock = draft.stock,
+            featured = draft.featured,
+            sortOrder = ProductRules.parseOrder(draft.sortOrder) ?: 0,
+            imageUrls = draft.imageUrls,
+            status = old?.status ?: ContentStatus.ACTIVE,
+        )
+        if (old == null) products += product else products[products.indexOf(old)] = product
+        product
+    }
+
+    override suspend fun setProductStatus(id: String, status: ContentStatus): AdminResult<Unit> = answer("status") {
+        products.replaceAll { if (it.id == id) it.copy(status = status) else it }
+    }
+
+    override suspend fun setStock(ids: Collection<String>, stock: StockStatus): AdminResult<Unit> = answer("stock") {
+        stockCalls += ids.toSet() to stock
+        products.replaceAll { if (it.id in ids) it.copy(stock = stock) else it }
+    }
+
+    override suspend fun categories(): AdminResult<List<Category>> = answer("categories") { categories.sortedBy { it.sortOrder } }
+
+    override suspend fun saveCategory(draft: CategoryDraft): AdminResult<Category> = answer("saveCategory") {
+        val id = draft.id ?: "cat-${nextId++}"
+        val old = categories.firstOrNull { it.id == id }
+        val category = Category(
+            id = id,
+            name = LocalizedText(draft.nameBn.trim(), draft.nameEn.trim()),
+            iconUrl = draft.iconUrl,
+            sortOrder = old?.sortOrder ?: ((categories.maxOfOrNull { it.sortOrder } ?: 0) + 10),
+            hidden = draft.hidden,
+        )
+        if (old == null) categories += category else categories[categories.indexOf(old)] = category
+        category
+    }
+
+    override suspend fun reorderCategories(orderedIds: List<String>): AdminResult<Unit> = answer("reorder") {
+        reorders += orderedIds
+        categories.replaceAll { category -> category.copy(sortOrder = (orderedIds.indexOf(category.id) + 1) * 10) }
+    }
+
+    override suspend fun setCategoryHidden(id: String, hidden: Boolean): AdminResult<Unit> = answer("hidden") {
+        categories.replaceAll { if (it.id == id) it.copy(hidden = hidden) else it }
+    }
+}
+
+/** Pretends to upload photos. Each upload returns a new address; [failNext] fails the next one. */
+class FakeAdminMediaRepository : AdminMediaRepository {
+    val uploads = mutableListOf<Pair<String, String>>()
+    var failNext: AdminError? = null
+
+    override suspend fun upload(uri: String, folder: String): AdminResult<String> {
+        failNext?.let {
+            failNext = null
+            return AdminResult.Failed(it)
+        }
+        uploads += uri to folder
+        return AdminResult.Ok("https://media.test/$folder/${uploads.size}.jpg")
     }
 }

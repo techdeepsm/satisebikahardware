@@ -56,6 +56,10 @@ object AdminUiStrings {
             "এটি করার অনুমতি আপনার নেই, বা তথ্যটি নিয়ম মানছে না।",
             "You don't have permission for this, or the details break a rule.",
         )
+        AdminError.BAD_FILE -> tr(
+            "ছবিটি খোলা গেল না। অন্য একটি ছবি বেছে নিন।",
+            "This photo couldn't be opened. Please pick another one.",
+        )
         AdminError.SERVER -> tr(
             "সার্ভারে সমস্যা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
             "Something went wrong on the server. Please try again shortly.",
@@ -109,7 +113,7 @@ fun AdminErrorCard(error: AdminError, modifier: Modifier = Modifier, detail: Str
             val icon = when (error) {
                 AdminError.OFFLINE -> Icons.Outlined.CloudOff
                 AdminError.SIGNED_OUT, AdminError.NOT_ALLOWED -> Icons.Outlined.Lock
-                AdminError.SERVER -> Icons.Outlined.ErrorOutline
+                AdminError.SERVER, AdminError.BAD_FILE -> Icons.Outlined.ErrorOutline
             }
             IconBadge(icon, tint = MaterialTheme.colorScheme.error, container = Brand.ClosedTint, size = 40.dp, iconSize = 22.dp)
             Column(Modifier.weight(1f)) {
