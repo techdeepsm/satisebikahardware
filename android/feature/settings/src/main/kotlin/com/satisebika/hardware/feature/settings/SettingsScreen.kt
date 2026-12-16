@@ -60,7 +60,7 @@ internal fun SettingsContent(
             // Each language is written in itself, so it can be found whatever the current language.
             OptionGroup(
                 options = listOf(AppLanguage.BN to tr("বাংলা", "বাংলা"), AppLanguage.EN to tr("English", "English")),
-                selected = state.preferences.language,
+                selected = LocalAppLanguage.current,
                 onSelect = onLanguage,
             )
         }

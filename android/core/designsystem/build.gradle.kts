@@ -5,4 +5,5 @@ plugins {
 
 dependencies {
     api(libs.androidx.compose.material3)
+    api(project(":core:model"))
 }

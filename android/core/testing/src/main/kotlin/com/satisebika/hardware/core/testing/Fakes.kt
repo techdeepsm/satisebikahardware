@@ -1,5 +1,12 @@
 package com.satisebika.hardware.core.testing
 
+import com.satisebika.hardware.core.model.StoreSettingsDraft
+import com.satisebika.hardware.core.model.StoreSettings
+import com.satisebika.hardware.core.domain.AdminSettingsRepository
+import com.satisebika.hardware.core.domain.AdminFeaturesRepository
+import com.satisebika.hardware.core.domain.SettingsRules
+import com.satisebika.hardware.core.model.Shift
+import java.time.LocalDate
 import com.satisebika.hardware.core.analytics.AnalyticsEvent
 import com.satisebika.hardware.core.analytics.AnalyticsTracker
 import com.satisebika.hardware.core.common.AppClock
@@ -66,7 +73,7 @@ class MainDispatcherRule(val dispatcher: TestDispatcher = UnconfinedTestDispatch
 class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()) : UserPreferencesRepository {
     val state = MutableStateFlow(initial)
     override val preferences = state
-    override suspend fun setLanguage(language: AppLanguage) = state.update { it.copy(language = language) }
+    override suspend fun setLanguage(language: AppLanguage) = state.update { it.copy(language = language, languageChosen = true) }
     override suspend fun setThemeMode(mode: ThemeMode) = state.update { it.copy(themeMode = mode) }
     override suspend fun setNotificationsEnabled(enabled: Boolean) = state.update { it.copy(notificationsEnabled = enabled) }
 }
@@ -425,5 +432,62 @@ class FakeAdminContentRepository(
     override suspend fun deleteNotice(id: String): AdminResult<Unit> {
         fail("deleteNotice")?.let { return it }
         return if (notices.removeAll { it.id == id }) AdminResult.Ok(Unit) else AdminResult.Failed(AdminError.NOT_ALLOWED)
+    }
+}
+
+class FakeAdminSettingsRepository(initial: StoreSettings) :
+    AdminSettingsRepository {
+    var current = initial
+    val failures = mutableMapOf<String, AdminError>()
+    val saved = mutableListOf<StoreSettingsDraft>()
+    val closedTodayCalls = mutableListOf<LocalDate?>()
+
+    private fun fail(key: String): AdminResult.Failed? = failures.remove(key)?.let { AdminResult.Failed(it) }
+
+    override suspend fun settings(): AdminResult<StoreSettings> =
+        fail("settings") ?: AdminResult.Ok(current)
+
+    override suspend fun save(draft: StoreSettingsDraft): AdminResult<StoreSettings> {
+        fail("save")?.let { return it }
+        saved += draft
+        current = current.copy(
+            name = LocalizedText(draft.nameBn.trim(), draft.nameEn.trim()),
+            tagline = LocalizedText(draft.taglineBn.trim(), draft.taglineEn.trim()),
+            address = LocalizedText(draft.addressBn.trim(), draft.addressEn.trim()),
+            phone = SettingsRules.normalisePhone(draft.phone) ?: draft.phone,
+            whatsapp = SettingsRules.normalisePhone(draft.whatsapp) ?: draft.whatsapp,
+            weeklyHours = draft.weeklyHours.mapValues { (_, shifts) ->
+                shifts.sortedBy { it.start }.map { Shift(it.start, it.end) }
+            },
+            holidays = draft.holidays.toSet(),
+            logoUrl = draft.logoUrl,
+            defaultLanguage = draft.defaultLanguage,
+            theme = draft.theme,
+        )
+        return AdminResult.Ok(current)
+    }
+
+    override suspend fun setClosedToday(date: LocalDate?): AdminResult<Unit> {
+        fail("closedToday")?.let { return it }
+        closedTodayCalls += date
+        current = current.copy(closedTodayDate = date)
+        return AdminResult.Ok(Unit)
+    }
+}
+
+class FakeAdminFeaturesRepository(flags: List<FeatureFlag>) : AdminFeaturesRepository {
+    val flags = flags.toMutableList()
+    val failures = mutableMapOf<String, AdminError>()
+
+    private fun fail(key: String): AdminResult.Failed? = failures.remove(key)?.let { AdminResult.Failed(it) }
+
+    override suspend fun flags(): AdminResult<List<FeatureFlag>> = fail("flags") ?: AdminResult.Ok(flags.toList())
+
+    override suspend fun setEnabled(key: String, enabled: Boolean): AdminResult<Unit> {
+        fail("setEnabled")?.let { return it }
+        val index = flags.indexOfFirst { it.key == key }
+        if (index < 0) return AdminResult.Failed(AdminError.NOT_ALLOWED)
+        flags[index] = flags[index].copy(enabled = enabled)
+        return AdminResult.Ok(Unit)
     }
 }

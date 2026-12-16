@@ -28,4 +28,19 @@ data class StoreSettings(
     val defaultLanguage: AppLanguage = AppLanguage.BN,
     /** IANA zone the shop's hours are written in. */
     val timeZone: String = "Asia/Kolkata",
+    /** The owner's colour preset for the whole app. */
+    val theme: StoreTheme = StoreTheme.CLASSIC,
 )
+
+/** Colour presets. Each keeps readable contrast in light and dark mode. */
+enum class StoreTheme(val code: String) {
+    CLASSIC("classic"),
+    FOREST("forest"),
+    MAROON("maroon"),
+    OCEAN("ocean"),
+    ;
+
+    companion object {
+        fun fromCode(code: String?): StoreTheme = entries.firstOrNull { it.code == code } ?: CLASSIC
+    }
+}

@@ -18,6 +18,7 @@ import com.satisebika.hardware.core.model.ProductVariant
 import com.satisebika.hardware.core.model.Shift
 import com.satisebika.hardware.core.model.StockStatus
 import com.satisebika.hardware.core.model.StoreSettings
+import com.satisebika.hardware.core.model.StoreTheme
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -107,6 +108,7 @@ object Mappers {
         logoUrl = logoUrl,
         defaultLanguage = AppLanguage.fromCode(defaultLanguage),
         timeZone = timeZone,
+        theme = StoreTheme.fromCode(theme),
     )
 
     fun List<FeatureFlagDto>.toFlags() = FeatureFlags(

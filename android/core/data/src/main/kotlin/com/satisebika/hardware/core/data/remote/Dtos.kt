@@ -24,6 +24,7 @@ data class StoreSettingsDto(
     @SerialName("logo_url") val logoUrl: String? = null,
     @SerialName("default_language") val defaultLanguage: String = "bn",
     @SerialName("time_zone") val timeZone: String = "Asia/Kolkata",
+    val theme: String = "classic",
 )
 
 @Serializable

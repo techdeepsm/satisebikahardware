@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
             CompositionLocalProvider(LocalAppLanguage provides ready.preferences.language) {
-                SatisebikaTheme(darkTheme = dark) {
+                SatisebikaTheme(darkTheme = dark, storeTheme = ready.storeTheme) {
                     AppShell(features = ready.features, bottomBar = ready.bottomBar)
                 }
             }

@@ -22,6 +22,7 @@ class DataStoreUserPreferencesRepository @Inject constructor(
     override val preferences: Flow<UserPreferences> = dataStore.data.map { p ->
         UserPreferences(
             language = AppLanguage.fromCode(p[LANGUAGE]),
+            languageChosen = p[LANGUAGE] != null,
             themeMode = p[THEME]?.let { name -> ThemeMode.entries.firstOrNull { it.name == name } } ?: ThemeMode.SYSTEM,
             notificationsEnabled = p[NOTIFICATIONS] ?: true,
         )
