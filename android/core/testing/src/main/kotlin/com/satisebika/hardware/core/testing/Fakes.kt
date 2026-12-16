@@ -3,14 +3,14 @@ package com.satisebika.hardware.core.testing
 import com.satisebika.hardware.core.analytics.AnalyticsEvent
 import com.satisebika.hardware.core.analytics.AnalyticsTracker
 import com.satisebika.hardware.core.common.AppClock
-import AppInfo
-import FeatureFlagRepository
-import UserPreferencesRepository
-import AppLanguage
-import FeatureFlag
-import FeatureFlags
-import ThemeMode
-import UserPreferences
+import com.satisebika.hardware.core.domain.AppInfo
+import com.satisebika.hardware.core.domain.FeatureFlagRepository
+import com.satisebika.hardware.core.domain.UserPreferencesRepository
+import com.satisebika.hardware.core.model.AppLanguage
+import com.satisebika.hardware.core.model.FeatureFlag
+import com.satisebika.hardware.core.model.FeatureFlags
+import com.satisebika.hardware.core.model.ThemeMode
+import com.satisebika.hardware.core.model.UserPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -165,7 +165,7 @@ class FakeAdminDashboardRepository(
     var loads = 0
         private set
 
-    override suspend fun load() = result.also { loads++ }
+    override suspend fun load(): AdminResult<DashboardStats> = result.also { loads++ }
 
     companion object {
         val SAMPLE_DASHBOARD = DashboardStats(
@@ -197,18 +197,20 @@ class FakeAdminEnquiryRepository(
         else AdminResult.Ok(value())
     }
 
-    override suspend fun list(filter: EnquiryFilter) = answer {
+    override suspend fun list(filter: EnquiryFilter): AdminResult<List<AdminEnquiry>> = answer {
         filters += filter
         items.filter { filter.status == null || it.status == filter.status }.sortedByDescending { it.createdAt }
     }
 
-    override suspend fun setStatus(id: String, status: EnquiryStatus) = answer {
+    override suspend fun setStatus(id: String, status: EnquiryStatus): AdminResult<Unit> = answer {
         val index = items.indexOfFirst { it.id == id }
         if (index >= 0) items[index] = items[index].copy(status = status)
+        Unit
     }
 
-    override suspend fun setNote(id: String, note: String) = answer {
+    override suspend fun setNote(id: String, note: String): AdminResult<Unit> = answer {
         val index = items.indexOfFirst { it.id == id }
         if (index >= 0) items[index] = items[index].copy(internalNote = note.trim().ifBlank { null })
+        Unit
     }
 }

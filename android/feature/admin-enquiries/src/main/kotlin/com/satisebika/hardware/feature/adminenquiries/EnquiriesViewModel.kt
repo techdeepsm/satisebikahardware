@@ -95,7 +95,9 @@ class EnquiriesViewModel @Inject constructor(
     fun onQuery(query: String) = mutableState.update { it.copy(query = query) }
 
     /** Pull to refresh, or the Try again button. */
-    fun refresh() = load(showSpinner = true)
+    fun refresh() {
+        load(showSpinner = true)
+    }
 
     /** Checks for new enquiries every [AUTO_REFRESH_MS] while the inbox is on screen. */
     fun startAutoRefresh() {
