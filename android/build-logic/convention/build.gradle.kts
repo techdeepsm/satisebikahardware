@@ -10,8 +10,8 @@ dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
-    // KSP is applied by id only. It is deliberately not on this compile classpath: its jar carries
-    // Kotlin 2.3 metadata, which Gradle's embedded Kotlin compiler for build-logic can't read.
+    // KSP is applied by id only. It is deliberately not on this compile classpath: its jar can carry
+    // newer Kotlin metadata than Gradle's embedded Kotlin compiler for build-logic can read.
     // The root build.gradle.kts puts it on the build classpath.
 }
 
