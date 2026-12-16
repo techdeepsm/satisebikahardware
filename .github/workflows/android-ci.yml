@@ -20,6 +20,11 @@ jobs:
     defaults:
       run:
         working-directory: android
+    # The app reads the shop's catalogue from Supabase. Both values are optional: without them
+    # (forks, Dependabot) the build still passes and the app shows its built-in sample data.
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,6 +34,15 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v4
+
+      # Says whether the Supabase secrets reached the build, never what they are.
+      - name: Check Supabase settings
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "Supabase: connected build (both secrets found)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Supabase: secrets not available, so this build shows built-in sample data" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # Debug builds never need secrets. Phase (f) adds a placeholder google-services.json here.
       - name: Lint

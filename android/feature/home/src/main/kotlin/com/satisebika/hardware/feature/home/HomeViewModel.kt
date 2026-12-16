@@ -3,6 +3,7 @@ package com.satisebika.hardware.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.domain.AppInfo
+import com.satisebika.hardware.core.domain.CatalogueSync
 import com.satisebika.hardware.core.domain.FeatureFlagRepository
 import com.satisebika.hardware.core.domain.ObserveHomeSectionsUseCase
 import com.satisebika.hardware.core.featureapi.FeatureRegistry
@@ -12,7 +13,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class HomeBlock(val section: HomeSection, val renderer: HomeSectionRenderer)
@@ -28,7 +31,16 @@ class HomeViewModel @Inject constructor(
     flags: FeatureFlagRepository,
     appInfo: AppInfo,
     registry: FeatureRegistry,
+    private val sync: CatalogueSync,
 ) : ViewModel() {
+
+    /** True while a pull-to-refresh download is running. */
+    val refreshing: StateFlow<Boolean> = sync.state.map { it.running }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun refresh() {
+        viewModelScope.launch { sync.refresh() }
+    }
 
     /** The owner's visible sections, in order, minus any type this build can't draw or whose flag is off. */
     val uiState: StateFlow<HomeUiState> =

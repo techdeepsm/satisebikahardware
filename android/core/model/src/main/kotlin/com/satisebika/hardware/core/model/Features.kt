@@ -36,6 +36,7 @@ data class HomeSection(
 
 /** Section type ids. New features add their own; unknown types are skipped, never shown blank. */
 object HomeSectionTypes {
+    const val SEARCH_BAR = "search_bar"
     const val BANNER_CAROUSEL = "banner_carousel"
     const val STORE_STATUS = "store_status"
     const val CATEGORY_GRID = "category_grid"

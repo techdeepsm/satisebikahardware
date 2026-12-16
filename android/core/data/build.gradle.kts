@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.satisebika.android.library)
     alias(libs.plugins.satisebika.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 dependencies {
@@ -8,4 +9,11 @@ dependencies {
     api(project(":core:analytics"))
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    api(libs.okhttp)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    "ksp"(libs.room.compiler)
+
+    testImplementation(libs.okhttp.mockwebserver)
 }
