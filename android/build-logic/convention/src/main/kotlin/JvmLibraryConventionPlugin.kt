@@ -16,6 +16,12 @@ class JvmLibraryConventionPlugin : Plugin<Project> {
                 add("testImplementation", libs.lib("kotlinx-coroutines-test"))
                 add("testImplementation", libs.lib("turbine"))
             }
+            // CI runs `testDebugUnitTest` across the build; let pure-Kotlin modules answer to it too.
+            tasks.register("testDebugUnitTest") {
+                group = "verification"
+                description = "Runs this JVM module's unit tests (alias of test)."
+                dependsOn("test")
+            }
         }
     }
 }
