@@ -8,6 +8,9 @@ object Routes {
     const val HOME = "home"
     const val STORE_INFO = "store"
     const val ENQUIRY = "enquiry"
+
+    /** Admin sign-in, then the admin home. Reached by long-pressing the logo on Store info. */
+    const val ADMIN = "admin"
     const val ARG_PRODUCT_ID = "productId"
 
     /** The enquiry form, about [productId] when there is one. */

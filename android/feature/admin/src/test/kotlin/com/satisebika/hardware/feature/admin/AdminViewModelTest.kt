@@ -1,0 +1,115 @@
+package com.satisebika.hardware.feature.admin
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.navigation.NavGraphBuilder
+import com.satisebika.hardware.core.featureapi.AdminFeature
+import com.satisebika.hardware.core.featureapi.AppNavigator
+import com.satisebika.hardware.core.featureapi.FeatureRegistry
+import com.satisebika.hardware.core.model.AdminAccount
+import com.satisebika.hardware.core.model.LocalizedText
+import com.satisebika.hardware.core.model.Permissions
+import com.satisebika.hardware.core.model.SignInError
+import com.satisebika.hardware.core.testing.FakeAdminAuthRepository
+import com.satisebika.hardware.core.testing.FakeAppInfo
+import com.satisebika.hardware.core.testing.FakeFeatureFlagRepository
+import com.satisebika.hardware.core.testing.MainDispatcherRule
+import com.satisebika.hardware.core.testing.RecordingAnalyticsTracker
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+private class FakeTool(
+    override val route: String,
+    override val requiredPermission: String,
+    override val flagKey: String = FeatureRegistry.ALWAYS_ON,
+) : AdminFeature {
+    override val title = LocalizedText(route, route)
+    override val icon = Icons.Outlined.Inbox
+    override val order = 0
+    override fun NavGraphBuilder.register(navigator: AppNavigator) = Unit
+}
+
+class AdminViewModelTest {
+    @get:Rule val mainRule = MainDispatcherRule()
+
+    private val staff = AdminAccount(
+        userId = "u2",
+        email = "staff@shop.in",
+        displayName = "Rahim",
+        roleName = LocalizedText("কর্মী", "Staff"),
+        permissions = Permissions.STAFF_DEFAULT,
+    )
+    private val auth = FakeAdminAuthRepository(mapOf("staff@shop.in" to staff))
+    private val analytics = RecordingAnalyticsTracker()
+    private val registry = FeatureRegistry(
+        customer = emptySet(),
+        sections = emptySet(),
+        admin = setOf(
+            FakeTool("admin/enquiries", Permissions.ENQUIRIES_VIEW),
+            FakeTool("admin/staff", Permissions.STAFF_MANAGE),
+            FakeTool("admin/notices", Permissions.ENQUIRIES_VIEW, flagKey = "notices.off"),
+        ),
+    )
+
+    private fun viewModel() = AdminViewModel(auth, FakeFeatureFlagRepository(), registry, FakeAppInfo(), analytics)
+
+    @Test
+    fun `the sign-in button waits for an email and a password`() {
+        val vm = viewModel()
+        assertFalse(vm.form.value.canSubmit)
+        vm.onEmailChange("staff@shop.in")
+        assertFalse(vm.form.value.canSubmit)
+        vm.onPasswordChange("secret")
+        assertTrue(vm.form.value.canSubmit)
+    }
+
+    @Test
+    fun `a staff member sees only the tools their role allows`() = runTest {
+        val vm = viewModel()
+        vm.state.launchIn(backgroundScope)
+        vm.onEmailChange("Staff@Shop.in ")
+        vm.onPasswordChange("secret")
+
+        vm.signIn()
+
+        val state = vm.state.first { it is AdminUiState.SignedIn } as AdminUiState.SignedIn
+        assertEquals(listOf("admin/enquiries"), state.tools.map { it.route })
+        assertEquals("", vm.form.value.password)
+        assertEquals(listOf("admin_signed_in"), analytics.events.map { it.name })
+    }
+
+    @Test
+    fun `a failed sign-in shows why and clears the password`() {
+        val vm = viewModel()
+        vm.onEmailChange("staff@shop.in")
+        vm.onPasswordChange("wrong")
+
+        vm.signIn()
+
+        assertEquals(SignInError.WRONG_DETAILS, vm.form.value.error)
+        assertEquals("", vm.form.value.password)
+        assertFalse(vm.form.value.submitting)
+
+        vm.onPasswordChange("x")
+        assertEquals(null, vm.form.value.error)
+    }
+
+    @Test
+    fun `signing out returns to the sign-in form`() = runTest {
+        val vm = viewModel()
+        vm.state.launchIn(backgroundScope)
+        vm.onEmailChange("staff@shop.in")
+        vm.onPasswordChange("secret")
+        vm.signIn()
+
+        vm.signOut()
+
+        assertEquals(AdminUiState.SignedOut, vm.state.first { it !is AdminUiState.SignedIn && it !is AdminUiState.Restoring })
+    }
+}

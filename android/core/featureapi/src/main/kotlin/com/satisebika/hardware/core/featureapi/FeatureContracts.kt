@@ -69,3 +69,14 @@ interface AdminFeature {
 
     fun NavGraphBuilder.register(navigator: AppNavigator)
 }
+
+/**
+ * Wraps every admin screen. It shows [content] only to a signed-in admin whose role has
+ * [permission]; anyone else sees the sign-in screen or a "no permission" message instead.
+ * Inject it into an [AdminFeature] and use it in each composable the feature registers.
+ * The server checks the same permission on every change, so this is about what is shown.
+ */
+interface AdminGuard {
+    @Composable
+    fun RequirePermission(permission: String, navigator: AppNavigator, content: @Composable () -> Unit)
+}

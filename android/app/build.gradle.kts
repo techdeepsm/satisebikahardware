@@ -72,7 +72,7 @@ android {
 
 dependencies {
     listOf(
-        ":core:common", ":core:model", ":core:domain", ":core:data", ":core:analytics",
+        ":core:common", ":core:model", ":core:domain", ":core:data", ":core:auth", ":core:analytics",
         ":core:designsystem", ":core:localisation", ":core:featureapi",
     ).forEach { implementation(project(it)) }
 

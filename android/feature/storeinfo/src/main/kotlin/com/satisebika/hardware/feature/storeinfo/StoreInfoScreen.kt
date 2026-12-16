@@ -1,5 +1,6 @@
 package com.satisebika.hardware.feature.storeinfo
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -78,6 +82,7 @@ fun StoreInfoScreen(navigator: AppNavigator, viewModel: StoreInfoViewModel = hil
 private fun StoreInfoContent(state: StoreInfoUiState, viewModel: StoreInfoViewModel, navigator: AppNavigator) {
     val language = LocalAppLanguage.current
     val launcher = rememberContactLauncher()
+    val haptics = LocalHapticFeedback.current
     val settings = state.settings
     val name = settings.name.resolve()
     val address = settings.address.resolve()
@@ -85,7 +90,22 @@ private fun StoreInfoContent(state: StoreInfoUiState, viewModel: StoreInfoViewMo
     BrandCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(icon = Icons.Outlined.Storefront, tint = Brand.Navy, container = Brand.Gold, size = 48.dp, iconSize = 26.dp)
+                // The hidden way into admin: long-press the shop's logo. Customers never see a button for it.
+                IconBadge(
+                    icon = Icons.Outlined.Storefront,
+                    tint = Brand.Navy,
+                    container = Brand.Gold,
+                    size = 48.dp,
+                    iconSize = 26.dp,
+                    modifier = Modifier.pointerInput(Unit) {
+                        detectTapGestures(
+                            onLongPress = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                navigator.navigate(Routes.ADMIN)
+                            },
+                        )
+                    },
+                )
                 Text(name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             }
             Text(settings.tagline.resolve(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
