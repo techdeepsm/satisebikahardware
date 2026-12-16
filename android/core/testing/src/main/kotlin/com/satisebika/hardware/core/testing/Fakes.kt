@@ -1,0 +1,59 @@
+package com.satisebika.hardware.core.testing
+
+import com.satisebika.hardware.core.analytics.AnalyticsEvent
+import com.satisebika.hardware.core.analytics.AnalyticsTracker
+import com.satisebika.hardware.core.common.AppClock
+import com.satisebika.hardware.core.domain.AppInfo
+import com.satisebika.hardware.core.domain.FeatureFlagRepository
+import com.satisebika.hardware.core.domain.UserPreferencesRepository
+import com.satisebika.hardware.core.model.AppLanguage
+import com.satisebika.hardware.core.model.FeatureFlag
+import com.satisebika.hardware.core.model.FeatureFlags
+import com.satisebika.hardware.core.model.ThemeMode
+import com.satisebika.hardware.core.model.UserPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import java.time.Instant
+
+/** Swaps Dispatchers.Main for a test dispatcher so view-models can be tested on the JVM. */
+class MainDispatcherRule(val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
+    override fun starting(description: Description) = Dispatchers.setMain(dispatcher)
+    override fun finished(description: Description) = Dispatchers.resetMain()
+}
+
+class FakeUserPreferencesRepository(initial: UserPreferences = UserPreferences()) : UserPreferencesRepository {
+    val state = MutableStateFlow(initial)
+    override val preferences = state
+    override suspend fun setLanguage(language: AppLanguage) = state.update { it.copy(language = language) }
+    override suspend fun setThemeMode(mode: ThemeMode) = state.update { it.copy(themeMode = mode) }
+    override suspend fun setNotificationsEnabled(enabled: Boolean) = state.update { it.copy(notificationsEnabled = enabled) }
+}
+
+class FakeFeatureFlagRepository(vararg enabledKeys: String) : FeatureFlagRepository {
+    val state = MutableStateFlow(FeatureFlags(enabledKeys.associateWith { FeatureFlag(it, enabled = true) }))
+    override fun observeFlags() = state
+}
+
+class FakeAppInfo(
+    override val versionCode: Int = 1,
+    override val versionName: String = "test",
+    override val isDebug: Boolean = true,
+) : AppInfo
+
+class FakeClock(var instant: Instant) : AppClock {
+    override fun now(): Instant = instant
+}
+
+class RecordingAnalyticsTracker : AnalyticsTracker {
+    val events = mutableListOf<AnalyticsEvent>()
+    override fun log(event: AnalyticsEvent) {
+        events += event
+    }
+}
