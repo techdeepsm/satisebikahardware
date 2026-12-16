@@ -10,7 +10,9 @@ dependencies {
     compileOnly(libs.android.gradlePlugin)
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
-    compileOnly(libs.ksp.gradlePlugin)
+    // KSP is applied by id only. It is deliberately not on this compile classpath: its jar carries
+    // Kotlin 2.3 metadata, which Gradle's embedded Kotlin compiler for build-logic can't read.
+    // The root build.gradle.kts puts it on the build classpath.
 }
 
 gradlePlugin {
