@@ -5,12 +5,17 @@ import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.analytics.AnalyticsEvents
 import com.satisebika.hardware.core.analytics.AnalyticsTracker
 import com.satisebika.hardware.core.domain.AdminAuthRepository
+import com.satisebika.hardware.core.domain.AdminDashboardRepository
 import com.satisebika.hardware.core.domain.AdminSignInRules
 import com.satisebika.hardware.core.domain.AppInfo
 import com.satisebika.hardware.core.domain.FeatureFlagRepository
 import com.satisebika.hardware.core.featureapi.AdminFeature
 import com.satisebika.hardware.core.featureapi.FeatureRegistry
 import com.satisebika.hardware.core.model.AdminAccount
+import com.satisebika.hardware.core.model.AdminError
+import com.satisebika.hardware.core.model.AdminResult
+import com.satisebika.hardware.core.model.DashboardStats
+import com.satisebika.hardware.core.model.Permissions
 import com.satisebika.hardware.core.model.AdminSession
 import com.satisebika.hardware.core.model.SignInError
 import com.satisebika.hardware.core.model.SignInResult
@@ -43,6 +48,14 @@ sealed interface AdminUiState {
     data class SignedIn(val account: AdminAccount, val tools: List<AdminFeature>) : AdminUiState
 }
 
+/** The numbers at the top of the admin home. Hidden for roles without dashboard.view. */
+sealed interface DashboardUi {
+    data object Hidden : DashboardUi
+    data object Loading : DashboardUi
+    data class Loaded(val stats: DashboardStats) : DashboardUi
+    data class Failed(val error: AdminError) : DashboardUi
+}
+
 @HiltViewModel
 class AdminViewModel @Inject constructor(
     private val auth: AdminAuthRepository,
@@ -50,7 +63,11 @@ class AdminViewModel @Inject constructor(
     registry: FeatureRegistry,
     appInfo: AppInfo,
     private val analytics: AnalyticsTracker,
+    private val dashboardRepository: AdminDashboardRepository,
 ) : ViewModel() {
+    private val mutableDashboard = MutableStateFlow<DashboardUi>(DashboardUi.Hidden)
+    val dashboard: StateFlow<DashboardUi> = mutableDashboard.asStateFlow()
+
     private val mutableForm = MutableStateFlow(SignInForm())
     val form: StateFlow<SignInForm> = mutableForm.asStateFlow()
 
@@ -81,6 +98,7 @@ class AdminViewModel @Inject constructor(
                     analytics.log(AnalyticsEvents.adminSignedIn())
                     // The password never stays in memory longer than it has to.
                     mutableForm.value = SignInForm()
+                    loadDashboard()
                 }
                 is SignInResult.Failure -> mutableForm.update {
                     it.copy(submitting = false, error = result.error, password = "")
@@ -91,10 +109,32 @@ class AdminViewModel @Inject constructor(
 
     /** Asks the server again on opening admin, so a changed role or removal shows at once. */
     fun recheck() {
-        viewModelScope.launch { auth.refreshAccount() }
+        viewModelScope.launch {
+            auth.refreshAccount()
+            loadDashboard()
+        }
+    }
+
+    fun refreshDashboard() {
+        viewModelScope.launch { loadDashboard() }
+    }
+
+    private suspend fun loadDashboard() {
+        val account = (auth.session.value as? AdminSession.SignedIn)?.account
+        if (account == null || !account.can(Permissions.DASHBOARD_VIEW)) {
+            mutableDashboard.value = DashboardUi.Hidden
+            return
+        }
+        if (mutableDashboard.value !is DashboardUi.Loaded) mutableDashboard.value = DashboardUi.Loading
+        mutableDashboard.value = when (val result = dashboardRepository.load()) {
+            is AdminResult.Ok -> DashboardUi.Loaded(result.value)
+            // Keep showing the last numbers when a refresh fails; show the error only when there are none.
+            is AdminResult.Failed -> (mutableDashboard.value as? DashboardUi.Loaded) ?: DashboardUi.Failed(result.error)
+        }
     }
 
     fun signOut() {
+        mutableDashboard.value = DashboardUi.Hidden
         viewModelScope.launch { auth.signOut() }
     }
 

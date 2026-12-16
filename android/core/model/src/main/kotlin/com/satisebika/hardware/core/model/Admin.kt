@@ -47,3 +47,29 @@ sealed interface SignInResult {
     data class Success(val account: AdminAccount) : SignInResult
     data class Failure(val error: SignInError) : SignInResult
 }
+
+/** Why an admin read or save didn't work. */
+enum class AdminError {
+    /** No connection. Nothing was changed; the admin can try again. */
+    OFFLINE,
+
+    /** The sign-in ended (expired, removed or deactivated). */
+    SIGNED_OUT,
+
+    /** The server refused: this role lacks the permission, or a rule was broken. */
+    NOT_ALLOWED,
+
+    /** Something on the server went wrong. */
+    SERVER,
+}
+
+/** The outcome of an admin read or save. */
+sealed interface AdminResult<out T> {
+    data class Ok<T>(val value: T) : AdminResult<T>
+    data class Failed(val error: AdminError, val detail: String? = null) : AdminResult<Nothing>
+}
+
+inline fun <T, R> AdminResult<T>.map(transform: (T) -> R): AdminResult<R> = when (this) {
+    is AdminResult.Ok -> AdminResult.Ok(transform(value))
+    is AdminResult.Failed -> this
+}

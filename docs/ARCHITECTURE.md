@@ -10,6 +10,7 @@
 | `core:domain` | Repository interfaces and use cases (store status, active features, home layout, enquiry rules and submit, contact options). |
 | `core:data` | Repository implementations over a Room cache, filled from Supabase (REST) by `SupabaseCatalogueSync`. Until the first download the repositories serve the built-in `SeedData`. Also the enquiry outbox (`OutboxEnquiryRepository`, `EnquirySendWorker`). |
 | `core:auth` | Admin sign-in with Supabase Auth (`SupabaseAdminAuthRepository`): password sign-in, token renewal, the `admin_whoami` check, and the sign-in kept on the phone encrypted with an Android Keystore key. |
+| `core:admindata` | What the admin screens read and change on Supabase, as the signed-in admin: `AdminRestClient` (REST with the admin's token; every reply mapped to `AdminResult`), the enquiries inbox and the dashboard numbers. The server's row level security decides what each role may do. |
 | `core:ui` | Composables shared by features: product card, photo, stock tag, price, Call/WhatsApp/Enquire buttons and the launcher that opens the dialer, WhatsApp or maps. |
 | `core:designsystem` | Theme, colours, Hind Siliguri / Baloo Da 2 fonts, shared components (`BrandCard`, `IconBadge`, `Tag`, `StatusPill`). |
 | `core:localisation` | `LocalizedText.resolve()`, `tr(bn, en)`, Bengali digits and time formatting. |
@@ -30,7 +31,17 @@ Supabase (Postgres + RLS) --REST--> SupabaseRestClient --> SupabaseCatalogueSync
 - Screens only ever read the Room cache, so the app opens instantly and works offline.
 - A refresh runs when the app starts, when it returns to the front after 5 minutes, and on pull-to-refresh. A refresh replaces the whole snapshot in one transaction.
 - The cache is disposable: a schema change rebuilds it and the next refresh refills it.
-- Live (realtime) updates come with the admin screens, which are what change the data.
+- Live updates: every change to a content table bumps `content_version` (one row, sent over Supabase Realtime). While the app is in front, `RealtimeContentChanges` listens on a websocket and `KeepContentFresh` refreshes when the number differs from the snapshot's. So an admin's edit reaches other phones within a few seconds. If the socket drops it reconnects with backoff, and it is closed when the app goes to the background.
+
+### Admin changes
+
+```
+Admin screen --> ViewModel --> Admin*Repository (core:admindata) --REST + admin token--> Postgres (RLS, triggers) --> content_version --> every phone refreshes
+```
+
+- Admin screens talk to Supabase directly, not through the Room cache, because what they show must be what the server holds now.
+- Every call returns `AdminResult`: `Ok`, or `Failed` with `OFFLINE`, `SIGNED_OUT`, `NOT_ALLOWED` (the server's rules said no; its message comes along) or `SERVER`. Nothing is saved on the phone for later, so a failed change is shown at once.
+- The server checks every change: row level security by permission, triggers that limit which columns a role may change (staff with only `stock.edit` can change stock and nothing else), and `audit_log`, which records who changed what.
 
 ### Enquiries (outbox)
 

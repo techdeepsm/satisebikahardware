@@ -7,10 +7,13 @@ import com.satisebika.hardware.core.featureapi.AdminFeature
 import com.satisebika.hardware.core.featureapi.AppNavigator
 import com.satisebika.hardware.core.featureapi.FeatureRegistry
 import com.satisebika.hardware.core.model.AdminAccount
+import com.satisebika.hardware.core.model.AdminError
+import com.satisebika.hardware.core.model.AdminResult
 import com.satisebika.hardware.core.model.LocalizedText
 import com.satisebika.hardware.core.model.Permissions
 import com.satisebika.hardware.core.model.SignInError
 import com.satisebika.hardware.core.testing.FakeAdminAuthRepository
+import com.satisebika.hardware.core.testing.FakeAdminDashboardRepository
 import com.satisebika.hardware.core.testing.FakeAppInfo
 import com.satisebika.hardware.core.testing.FakeFeatureFlagRepository
 import com.satisebika.hardware.core.testing.MainDispatcherRule
@@ -57,7 +60,17 @@ class AdminViewModelTest {
         ),
     )
 
-    private fun viewModel() = AdminViewModel(auth, FakeFeatureFlagRepository(), registry, FakeAppInfo(), analytics)
+    private val dashboard = FakeAdminDashboardRepository()
+
+    private fun viewModel() = AdminViewModel(auth, FakeFeatureFlagRepository(), registry, FakeAppInfo(), analytics, dashboard)
+
+    private fun signedInViewModel(): AdminViewModel {
+        val vm = viewModel()
+        vm.onEmailChange("staff@shop.in")
+        vm.onPasswordChange("secret")
+        vm.signIn()
+        return vm
+    }
 
     @Test
     fun `the sign-in button waits for an email and a password`() {
@@ -111,5 +124,35 @@ class AdminViewModelTest {
         vm.signOut()
 
         assertEquals(AdminUiState.SignedOut, vm.state.first { it !is AdminUiState.SignedIn && it !is AdminUiState.Restoring })
+    }
+
+    @Test
+    fun `the dashboard loads after sign-in for a role that may see it`() {
+        val vm = signedInViewModel()
+        assertEquals(DashboardUi.Loaded(FakeAdminDashboardRepository.SAMPLE_DASHBOARD), vm.dashboard.value)
+    }
+
+    @Test
+    fun `a failed refresh keeps the numbers already shown`() {
+        val vm = signedInViewModel()
+        dashboard.result = AdminResult.Failed(AdminError.OFFLINE)
+
+        vm.refreshDashboard()
+
+        assertEquals(DashboardUi.Loaded(FakeAdminDashboardRepository.SAMPLE_DASHBOARD), vm.dashboard.value)
+    }
+
+    @Test
+    fun `the dashboard shows the error when nothing has loaded yet`() {
+        dashboard.result = AdminResult.Failed(AdminError.SERVER)
+        val vm = signedInViewModel()
+        assertEquals(DashboardUi.Failed(AdminError.SERVER), vm.dashboard.value)
+    }
+
+    @Test
+    fun `signing out hides the dashboard`() {
+        val vm = signedInViewModel()
+        vm.signOut()
+        assertEquals(DashboardUi.Hidden, vm.dashboard.value)
     }
 }

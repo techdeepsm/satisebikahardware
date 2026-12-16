@@ -56,8 +56,11 @@ class SupabaseCatalogueSync @Inject constructor(
         mutex.withLock {
             _state.update { it.copy(running = true) }
             try {
-                save(remote.fetchSnapshot())
-                _state.update { it.copy(running = false, lastSuccessAt = clock.now(), lastError = null) }
+                val snapshot = remote.fetchSnapshot()
+                save(snapshot)
+                _state.update {
+                    it.copy(running = false, lastSuccessAt = clock.now(), lastError = null, contentVersion = snapshot.contentVersion)
+                }
             } catch (e: CancellationException) {
                 _state.update { it.copy(running = false) }
                 throw e

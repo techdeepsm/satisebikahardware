@@ -21,6 +21,26 @@ import kotlinx.coroutines.test.setMain
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.time.Instant
+import com.satisebika.hardware.core.domain.AdminAuthRepository
+import com.satisebika.hardware.core.domain.AdminDashboardRepository
+import com.satisebika.hardware.core.domain.AdminEnquiryRepository
+import com.satisebika.hardware.core.domain.CatalogueRepository
+import com.satisebika.hardware.core.domain.CatalogueSync
+import com.satisebika.hardware.core.domain.EnquiryRepository
+import com.satisebika.hardware.core.domain.SyncState
+import com.satisebika.hardware.core.model.AdminAccount
+import com.satisebika.hardware.core.model.AdminEnquiry
+import com.satisebika.hardware.core.model.AdminError
+import com.satisebika.hardware.core.model.AdminResult
+import com.satisebika.hardware.core.model.AdminSession
+import com.satisebika.hardware.core.model.Category
+import com.satisebika.hardware.core.model.DashboardStats
+import com.satisebika.hardware.core.model.Enquiry
+import com.satisebika.hardware.core.model.EnquiryFilter
+import com.satisebika.hardware.core.model.EnquiryStatus
+import com.satisebika.hardware.core.model.Product
+import com.satisebika.hardware.core.model.SignInError
+import com.satisebika.hardware.core.model.SignInResult
 
 /** Swaps Dispatchers.Main for a test dispatcher so view-models can be tested on the JVM. */
 class MainDispatcherRule(val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
@@ -59,9 +79,9 @@ class RecordingAnalyticsTracker : AnalyticsTracker {
 }
 
 class FakeCatalogueRepository(
-    categories: List<com.satisebika.hardware.core.model.Category> = emptyList(),
-    products: List<com.satisebika.hardware.core.model.Product> = emptyList(),
-) : com.satisebika.hardware.core.domain.CatalogueRepository {
+    categories: List<Category> = emptyList(),
+    products: List<Product> = emptyList(),
+) : CatalogueRepository {
     val categories = MutableStateFlow(categories)
     val products = MutableStateFlow(products)
     override fun observeCategories() = categories
@@ -70,8 +90,8 @@ class FakeCatalogueRepository(
         kotlinx.coroutines.flow.flowOf(products.value.firstOrNull { it.id == id })
 }
 
-class FakeCatalogueSync(configured: Boolean = true) : com.satisebika.hardware.core.domain.CatalogueSync {
-    val mutableState = MutableStateFlow(com.satisebika.hardware.core.domain.SyncState(remoteConfigured = configured))
+class FakeCatalogueSync(configured: Boolean = true) : CatalogueSync {
+    val mutableState = MutableStateFlow(SyncState(remoteConfigured = configured))
     override val state = mutableState
     var refreshCount = 0
         private set
@@ -82,12 +102,12 @@ class FakeCatalogueSync(configured: Boolean = true) : com.satisebika.hardware.co
 }
 
 /** Keeps submitted enquiries in memory; [online] decides whether they count as sent. */
-class FakeEnquiryRepository(var online: Boolean = true) : com.satisebika.hardware.core.domain.EnquiryRepository {
-    val submitted = mutableListOf<com.satisebika.hardware.core.model.Enquiry>()
+class FakeEnquiryRepository(var online: Boolean = true) : EnquiryRepository {
+    val submitted = mutableListOf<Enquiry>()
     val waiting = MutableStateFlow(0)
     var sendRequests = 0
 
-    override suspend fun submit(enquiry: com.satisebika.hardware.core.model.Enquiry): Boolean {
+    override suspend fun submit(enquiry: Enquiry): Boolean {
         submitted += enquiry
         if (!online) waiting.update { it + 1 }
         return online
@@ -102,30 +122,30 @@ class FakeEnquiryRepository(var online: Boolean = true) : com.satisebika.hardwar
 
 /** Admin sign-in without a server: [accounts] maps email to account, every password but "wrong" works. */
 class FakeAdminAuthRepository(
-    private val accounts: Map<String, com.satisebika.hardware.core.model.AdminAccount> = emptyMap(),
-    initial: com.satisebika.hardware.core.model.AdminSession = com.satisebika.hardware.core.model.AdminSession.SignedOut,
-) : com.satisebika.hardware.core.domain.AdminAuthRepository {
+    private val accounts: Map<String, AdminAccount> = emptyMap(),
+    initial: AdminSession = AdminSession.SignedOut,
+) : AdminAuthRepository {
     val state = MutableStateFlow(initial)
     override val session = state
-    var nextError: com.satisebika.hardware.core.model.SignInError? = null
+    var nextError: SignInError? = null
     var refreshCount = 0
         private set
     val attempts = mutableListOf<Pair<String, String>>()
 
-    override suspend fun signIn(email: String, password: String): com.satisebika.hardware.core.model.SignInResult {
+    override suspend fun signIn(email: String, password: String): SignInResult {
         attempts += email to password
-        nextError?.let { return com.satisebika.hardware.core.model.SignInResult.Failure(it) }
+        nextError?.let { return SignInResult.Failure(it) }
         val account = accounts[email.trim().lowercase()]
-            ?: return com.satisebika.hardware.core.model.SignInResult.Failure(com.satisebika.hardware.core.model.SignInError.NOT_ADMIN)
+            ?: return SignInResult.Failure(SignInError.NOT_ADMIN)
         if (password == "wrong") {
-            return com.satisebika.hardware.core.model.SignInResult.Failure(com.satisebika.hardware.core.model.SignInError.WRONG_DETAILS)
+            return SignInResult.Failure(SignInError.WRONG_DETAILS)
         }
-        state.value = com.satisebika.hardware.core.model.AdminSession.SignedIn(account)
-        return com.satisebika.hardware.core.model.SignInResult.Success(account)
+        state.value = AdminSession.SignedIn(account)
+        return SignInResult.Success(account)
     }
 
     override suspend fun signOut() {
-        state.value = com.satisebika.hardware.core.model.AdminSession.SignedOut
+        state.value = AdminSession.SignedOut
     }
 
     override suspend fun refreshAccount() {
@@ -133,6 +153,64 @@ class FakeAdminAuthRepository(
     }
 
     override suspend fun accessToken(): String? =
-        if (state.value is com.satisebika.hardware.core.model.AdminSession.SignedIn) "token" else null
+        if (state.value is AdminSession.SignedIn) "token" else null
 }
 
+
+/** Dashboard numbers for admin tests. Set [result] to make the next load fail. */
+class FakeAdminDashboardRepository(
+    var result: AdminResult<DashboardStats> =
+        AdminResult.Ok(SAMPLE_DASHBOARD),
+) : AdminDashboardRepository {
+    var loads = 0
+        private set
+
+    override suspend fun load(): AdminResult<DashboardStats> = result.also { loads++ }
+
+    companion object {
+        val SAMPLE_DASHBOARD = DashboardStats(
+            enquiriesToday = 2,
+            enquiriesWeek = 9,
+            enquiriesNew = 3,
+            enquiriesContacted = 4,
+            enquiriesClosedWeek = 2,
+            productsActive = 40,
+            productsLow = 3,
+            productsOut = 1,
+            topEnquired = listOf("UltraTech Cement" to 5),
+        )
+    }
+}
+
+/** An in-memory enquiries inbox. [failNext] makes the next call fail with that error. */
+class FakeAdminEnquiryRepository(
+    initial: List<AdminEnquiry> = emptyList(),
+) : AdminEnquiryRepository {
+    val items = initial.toMutableList()
+    var failNext: AdminError? = null
+    val filters = mutableListOf<EnquiryFilter>()
+
+    private fun <T> answer(value: () -> T): AdminResult<T> {
+        val error = failNext
+        failNext = null
+        return if (error != null) AdminResult.Failed(error)
+        else AdminResult.Ok(value())
+    }
+
+    override suspend fun list(filter: EnquiryFilter): AdminResult<List<AdminEnquiry>> = answer {
+        filters += filter
+        items.filter { filter.status == null || it.status == filter.status }.sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun setStatus(id: String, status: EnquiryStatus): AdminResult<Unit> = answer {
+        val index = items.indexOfFirst { it.id == id }
+        if (index >= 0) items[index] = items[index].copy(status = status)
+        Unit
+    }
+
+    override suspend fun setNote(id: String, note: String): AdminResult<Unit> = answer {
+        val index = items.indexOfFirst { it.id == id }
+        if (index >= 0) items[index] = items[index].copy(internalNote = note.trim().ifBlank { null })
+        Unit
+    }
+}
