@@ -39,7 +39,8 @@ Supabase (Postgres + RLS) --REST--> SupabaseRestClient --> SupabaseCatalogueSync
 Admin screen --> ViewModel --> Admin*Repository (core:admindata) --REST + admin token--> Postgres (RLS, triggers) --> content_version --> every phone refreshes
 ```
 
-- Admin modules so far: `feature:admin-enquiries` (inbox), `feature:admin-products` (Products tile: list, add, edit, duplicate, archive, photos; Stock tile: change many products' stock at once) and `feature:admin-categories` (add, rename, reorder, hide, picture).
+- Admin modules so far: `feature:admin-enquiries` (inbox), `feature:admin-products` (Products tile: list, add, edit, duplicate, archive, photos; Stock tile: change many products' stock at once) `feature:admin-categories` (add, rename, reorder, hide, picture), `feature:admin-banners` (picture, headline, link to a product or category, start and end dates, order) and `feature:admin-notices` (short notices with a colour style and dates).
+- Banners and notices reach customers through two home-screen sections in `feature:home` (`BannerCarouselRenderer`, `NoticeStripRenderer`). Dates are whole days in Indian time (`ContentRules`): a banner set to end on the 20th shows until midnight after the 20th, and the home screen checks the schedule again every minute.
 - Products are archived, never deleted, so old enquiries still name them. A save never changes a product's archived state: that has its own button and needs `products.archive`. A database trigger lets someone with only `stock.edit` change stock and nothing else.
 - Photos are uploaded as soon as they're picked, so saving a product only sends their addresses.
 - Admin screens talk to Supabase directly, not through the Room cache, because what they show must be what the server holds now.
