@@ -49,6 +49,13 @@ import com.satisebika.hardware.core.model.ContentStatus
 import com.satisebika.hardware.core.model.LocalizedText
 import com.satisebika.hardware.core.model.ProductDraft
 import com.satisebika.hardware.core.model.StockStatus
+import com.satisebika.hardware.core.domain.AdminContentRepository
+import com.satisebika.hardware.core.domain.ContentRules
+import com.satisebika.hardware.core.model.Banner
+import com.satisebika.hardware.core.model.BannerDraft
+import com.satisebika.hardware.core.model.LinkType
+import com.satisebika.hardware.core.model.Notice
+import com.satisebika.hardware.core.model.NoticeDraft
 
 /** Swaps Dispatchers.Main for a test dispatcher so view-models can be tested on the JVM. */
 class MainDispatcherRule(val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
@@ -322,5 +329,101 @@ class FakeAdminMediaRepository : AdminMediaRepository {
         }
         uploads += uri to folder
         return AdminResult.Ok("https://media.test/$folder/${uploads.size}.jpg")
+    }
+}
+
+/**
+ * Banners and notices kept in memory. [failures] makes the next call with that key fail once:
+ * "banners", "saveBanner", "bannerActive", "reorder", "deleteBanner", "notices", "saveNotice",
+ * "noticeActive", "deleteNotice".
+ */
+class FakeAdminContentRepository(
+    banners: List<Banner> = emptyList(),
+    notices: List<Notice> = emptyList(),
+) : AdminContentRepository {
+    val banners = banners.toMutableList()
+    val notices = notices.toMutableList()
+    val failures = mutableMapOf<String, AdminError>()
+    val savedBanners = mutableListOf<BannerDraft>()
+    val savedNotices = mutableListOf<NoticeDraft>()
+    val reorders = mutableListOf<List<String>>()
+    private var nextId = 1
+
+    private fun fail(key: String): AdminResult.Failed? = failures.remove(key)?.let { AdminResult.Failed(it) }
+
+    override suspend fun banners(): AdminResult<List<Banner>> =
+        fail("banners") ?: AdminResult.Ok(banners.sortedBy { it.sortOrder })
+
+    override suspend fun saveBanner(draft: BannerDraft): AdminResult<Banner> {
+        fail("saveBanner")?.let { return it }
+        savedBanners += draft
+        val existing = banners.firstOrNull { it.id == draft.id }
+        val banner = Banner(
+            id = draft.id ?: "banner-${nextId++}",
+            imageUrl = draft.imageUrl.orEmpty(),
+            headline = LocalizedText(draft.headlineBn.trim(), draft.headlineEn.trim()),
+            linkType = if (draft.linkId == null) LinkType.NONE else draft.linkType,
+            linkId = draft.linkId.takeIf { draft.linkType != LinkType.NONE },
+            startAt = draft.startDate?.let { ContentRules.startOf(it) },
+            endAt = draft.endDate?.let { ContentRules.endAfter(it) },
+            sortOrder = existing?.sortOrder ?: ((banners.maxOfOrNull { it.sortOrder } ?: 0) + 10),
+            active = draft.active,
+        )
+        if (existing == null) banners += banner else banners[banners.indexOf(existing)] = banner
+        return AdminResult.Ok(banner)
+    }
+
+    override suspend fun setBannerActive(id: String, active: Boolean): AdminResult<Unit> {
+        fail("bannerActive")?.let { return it }
+        val index = banners.indexOfFirst { it.id == id }
+        if (index < 0) return AdminResult.Failed(AdminError.NOT_ALLOWED)
+        banners[index] = banners[index].copy(active = active)
+        return AdminResult.Ok(Unit)
+    }
+
+    override suspend fun reorderBanners(orderedIds: List<String>): AdminResult<Unit> {
+        fail("reorder")?.let { return it }
+        reorders += orderedIds
+        orderedIds.forEachIndexed { index, id ->
+            val at = banners.indexOfFirst { it.id == id }
+            if (at >= 0) banners[at] = banners[at].copy(sortOrder = (index + 1) * 10)
+        }
+        return AdminResult.Ok(Unit)
+    }
+
+    override suspend fun deleteBanner(id: String): AdminResult<Unit> {
+        fail("deleteBanner")?.let { return it }
+        return if (banners.removeAll { it.id == id }) AdminResult.Ok(Unit) else AdminResult.Failed(AdminError.NOT_ALLOWED)
+    }
+
+    override suspend fun notices(): AdminResult<List<Notice>> = fail("notices") ?: AdminResult.Ok(notices.toList())
+
+    override suspend fun saveNotice(draft: NoticeDraft): AdminResult<Notice> {
+        fail("saveNotice")?.let { return it }
+        savedNotices += draft
+        val notice = Notice(
+            id = draft.id ?: "notice-${nextId++}",
+            text = LocalizedText(draft.textBn.trim(), draft.textEn.trim()),
+            style = draft.style,
+            startAt = draft.startDate?.let { ContentRules.startOf(it) },
+            endAt = draft.endDate?.let { ContentRules.endAfter(it) },
+            active = draft.active,
+        )
+        val index = notices.indexOfFirst { it.id == notice.id }
+        if (index < 0) notices.add(0, notice) else notices[index] = notice
+        return AdminResult.Ok(notice)
+    }
+
+    override suspend fun setNoticeActive(id: String, active: Boolean): AdminResult<Unit> {
+        fail("noticeActive")?.let { return it }
+        val index = notices.indexOfFirst { it.id == id }
+        if (index < 0) return AdminResult.Failed(AdminError.NOT_ALLOWED)
+        notices[index] = notices[index].copy(active = active)
+        return AdminResult.Ok(Unit)
+    }
+
+    override suspend fun deleteNotice(id: String): AdminResult<Unit> {
+        fail("deleteNotice")?.let { return it }
+        return if (notices.removeAll { it.id == id }) AdminResult.Ok(Unit) else AdminResult.Failed(AdminError.NOT_ALLOWED)
     }
 }

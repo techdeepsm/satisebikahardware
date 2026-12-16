@@ -9,8 +9,10 @@ import com.satisebika.hardware.core.featureapi.BottomBarEntry
 import com.satisebika.hardware.core.featureapi.CustomerFeature
 import com.satisebika.hardware.core.featureapi.FeatureRegistry
 import com.satisebika.hardware.core.featureapi.HomeSectionRenderer
+import com.satisebika.hardware.feature.home.sections.BannerCarouselRenderer
 import com.satisebika.hardware.feature.home.sections.CategoryGridRenderer
 import com.satisebika.hardware.feature.home.sections.FeaturedProductsRenderer
+import com.satisebika.hardware.feature.home.sections.NoticeStripRenderer
 import com.satisebika.hardware.feature.home.sections.StoreStatusRenderer
 import dagger.Binds
 import dagger.Module
@@ -39,4 +41,6 @@ abstract class HomeModule {
     @Binds @IntoSet abstract fun status(impl: StoreStatusRenderer): HomeSectionRenderer
     @Binds @IntoSet abstract fun categories(impl: CategoryGridRenderer): HomeSectionRenderer
     @Binds @IntoSet abstract fun featured(impl: FeaturedProductsRenderer): HomeSectionRenderer
+    @Binds @IntoSet abstract fun banners(impl: BannerCarouselRenderer): HomeSectionRenderer
+    @Binds @IntoSet abstract fun notices(impl: NoticeStripRenderer): HomeSectionRenderer
 }
