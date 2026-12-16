@@ -41,7 +41,7 @@ class CatalogueFeature @Inject constructor() : CustomerFeature {
         composable(
             route = "product/{$ARG_PRODUCT}",
             arguments = listOf(navArgument(ARG_PRODUCT) { type = NavType.StringType }),
-        ) { ProductDetailScreen() }
+        ) { ProductDetailScreen(navigator) }
     }
 }
 

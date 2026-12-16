@@ -7,14 +7,29 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** The server answered, but not with data (HTTP error or a body we couldn't read). */
 class ServerException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/** How the server took a row we sent. */
+enum class InsertOutcome {
+    /** Stored, or it was already stored by an earlier try. */
+    STORED,
+
+    /** Refused for good (the row breaks a rule); sending it again won't help. */
+    REJECTED,
+
+    /** Busy, rate-limited or failing; try again later. */
+    RETRY,
+}
 
 /**
  * Reads the public tables through Supabase's REST API (PostgREST). Only reads happen here;
@@ -49,6 +64,32 @@ class SupabaseRestClient @Inject constructor(
         )
     }
 
+    /**
+     * Adds one row. Row level security only lets customers insert, so nothing is read back.
+     * Throws [IOException] when offline.
+     */
+    suspend fun <T> insert(table: String, row: T, serializer: KSerializer<T>): InsertOutcome = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("${config.restUrl}/$table")
+            .header("apikey", config.publishableKey)
+            .header("Prefer", "return=minimal")
+            .post(json.encodeToString(serializer, row).toRequestBody(JSON))
+            .build()
+        // A hard limit per send, so a stalled connection on a weak signal gives up and the worker retries later.
+        val call = client.newBuilder().callTimeout(INSERT_TIMEOUT_SECONDS, TimeUnit.SECONDS).build().newCall(request)
+        call.execute().use { response ->
+            when (response.code) {
+                in 200..299 -> InsertOutcome.STORED
+                // Same id already there: an earlier try got through but its answer was lost.
+                409 -> InsertOutcome.STORED
+                // The row itself breaks a rule. Anything else (a wrong key, a busy or missing
+                // server, too many tries) is not the enquiry's fault, so it stays and goes later.
+                400, 413, 422 -> InsertOutcome.REJECTED
+                else -> InsertOutcome.RETRY
+            }
+        }
+    }
+
     private suspend fun <T> fetch(table: String, serializer: KSerializer<T>): List<T> = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("${config.restUrl}/$table?select=*")
@@ -65,5 +106,10 @@ class SupabaseRestClient @Inject constructor(
                 throw ServerException("$table: unreadable response", e)
             }
         }
+    }
+
+    private companion object {
+        val JSON = "application/json".toMediaType()
+        const val INSERT_TIMEOUT_SECONDS = 10L
     }
 }

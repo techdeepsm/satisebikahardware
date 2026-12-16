@@ -21,6 +21,10 @@ import com.satisebika.hardware.core.data.CachedStoreSettingsRepository
 import com.satisebika.hardware.core.data.SupabaseCatalogueSync
 import com.satisebika.hardware.core.data.local.CacheDao
 import com.satisebika.hardware.core.data.local.CacheDatabase
+import com.satisebika.hardware.core.data.OutboxEnquiryRepository
+import com.satisebika.hardware.core.data.local.OutboxDao
+import com.satisebika.hardware.core.data.local.OutboxDatabase
+import com.satisebika.hardware.core.domain.EnquiryRepository
 import com.satisebika.hardware.core.domain.CatalogueSync
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -51,6 +55,7 @@ abstract class RepositoryModule {
     @Binds abstract fun homeLayout(impl: CachedHomeLayoutRepository): HomeLayoutRepository
     @Binds abstract fun content(impl: CachedContentRepository): ContentRepository
     @Binds abstract fun sync(impl: SupabaseCatalogueSync): CatalogueSync
+    @Binds abstract fun enquiries(impl: OutboxEnquiryRepository): EnquiryRepository
     @Binds abstract fun userPreferences(impl: DataStoreUserPreferencesRepository): UserPreferencesRepository
     @Binds abstract fun analytics(impl: LogAnalyticsTracker): AnalyticsTracker
 }
@@ -95,4 +100,12 @@ object CoreProvidesModule {
 
     @Provides
     fun cacheDao(database: CacheDatabase): CacheDao = database.cacheDao()
+
+    /** Enquiries waiting to be sent. Never rebuilt destructively: a schema change needs a real migration. */
+    @Provides @Singleton
+    fun outboxDatabase(@ApplicationContext context: Context): OutboxDatabase =
+        Room.databaseBuilder(context, OutboxDatabase::class.java, "satisebika-outbox.db").build()
+
+    @Provides
+    fun outboxDao(database: OutboxDatabase): OutboxDao = database.outboxDao()
 }
