@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.satisebika.android.application)
     alias(libs.plugins.satisebika.android.compose)
@@ -16,8 +18,8 @@ val hasReleaseSigning = keystorePath != null && file(keystorePath).exists()
 // Supabase address and publishable key: from the environment (GitHub secrets in CI) or, on a
 // developer's machine, from local.properties (git-ignored). Without them the app builds fine and
 // shows its built-in sample data.
-val localProperties = java.util.Properties().apply {
-    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+val localProperties = Properties().also { props ->
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { props.load(it) }
 }
 fun buildSetting(name: String): String =
     (providers.environmentVariable(name).orNull ?: localProperties.getProperty(name) ?: "")
