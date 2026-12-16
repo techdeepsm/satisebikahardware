@@ -1,0 +1,42 @@
+package com.satisebika.hardware.feature.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.satisebika.hardware.core.domain.AppInfo
+import com.satisebika.hardware.core.domain.FeatureFlagRepository
+import com.satisebika.hardware.core.domain.ObserveHomeSectionsUseCase
+import com.satisebika.hardware.core.featureapi.FeatureRegistry
+import com.satisebika.hardware.core.featureapi.HomeSectionRenderer
+import com.satisebika.hardware.core.model.HomeSection
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+data class HomeBlock(val section: HomeSection, val renderer: HomeSectionRenderer)
+
+sealed interface HomeUiState {
+    data object Loading : HomeUiState
+    data class Ready(val blocks: List<HomeBlock>) : HomeUiState
+}
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    observeSections: ObserveHomeSectionsUseCase,
+    flags: FeatureFlagRepository,
+    appInfo: AppInfo,
+    registry: FeatureRegistry,
+) : ViewModel() {
+
+    /** The owner's visible sections, in order, minus any type this build can't draw or whose flag is off. */
+    val uiState: StateFlow<HomeUiState> =
+        combine(observeSections(), flags.observeFlags()) { sections, currentFlags ->
+            HomeUiState.Ready(
+                sections.mapNotNull { section ->
+                    registry.rendererFor(section.type, currentFlags, appInfo.versionCode)?.let { HomeBlock(section, it) }
+                },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState.Loading)
+}
