@@ -47,3 +47,20 @@ git push origin v1.0.0
 ```
 
 The release workflow sets versionName from the tag (`1.0.0`) and versionCode from the run number, then attaches the signed AAB and APK to a draft GitHub release.
+
+## Creating the first Owner account
+
+Admins sign in with an email and password kept by Supabase Auth. The first Owner is made once, by hand:
+
+1. In the Supabase dashboard, open the `satisebika-hardware` project, then **Authentication → Users → Add user → Create new user**. Enter the owner's email and a strong password, and tick **Auto Confirm User**.
+2. In **SQL Editor**, run (with the same email):
+
+   ```sql
+   insert into public.admins (user_id, email, display_name, role_id)
+   select id, email, 'Owner', 'owner' from auth.users where email = 'owner@example.com';
+   ```
+
+3. In the app, open the Shop tab, long-press the shop logo, and sign in.
+
+Recommended: in **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. Accounts that sign themselves up get no admin access anyway, but there is no reason to allow them. Staff accounts are added from the admin panel's Staff screen (phase e).
+

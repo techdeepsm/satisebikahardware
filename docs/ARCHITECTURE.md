@@ -9,6 +9,7 @@
 | `core:common` | Pure Kotlin helpers: store-hours logic, search matching, Indian phone numbers, call/WhatsApp/map links, clock, dispatchers. |
 | `core:domain` | Repository interfaces and use cases (store status, active features, home layout, enquiry rules and submit, contact options). |
 | `core:data` | Repository implementations over a Room cache, filled from Supabase (REST) by `SupabaseCatalogueSync`. Until the first download the repositories serve the built-in `SeedData`. Also the enquiry outbox (`OutboxEnquiryRepository`, `EnquirySendWorker`). |
+| `core:auth` | Admin sign-in with Supabase Auth (`SupabaseAdminAuthRepository`): password sign-in, token renewal, the `admin_whoami` check, and the sign-in kept on the phone encrypted with an Android Keystore key. |
 | `core:ui` | Composables shared by features: product card, photo, stock tag, price, Call/WhatsApp/Enquire buttons and the launcher that opens the dialer, WhatsApp or maps. |
 | `core:designsystem` | Theme, colours, Hind Siliguri / Baloo Da 2 fonts, shared components (`BrandCard`, `IconBadge`, `Tag`, `StatusPill`). |
 | `core:localisation` | `LocalizedText.resolve()`, `tr(bn, en)`, Bengali digits and time formatting. |
@@ -49,6 +50,20 @@ Enquiry form --> SubmitEnquiryUseCase (checks) --> Room outbox --> SupabaseRestC
 
 Features never depend on each other. A product page opens the form with `navigator.navigate(Routes.enquiry(productId))`. If the enquiry feature is switched off its route isn't registered and the call does nothing; the buttons are hidden anyway by `ObserveContactOptionsUseCase`.
 
+## Admin sign-in and permissions
+
+```
+Long-press logo on Store info --> admin route --> Supabase Auth (email + password)
+                                               --> rpc/admin_whoami --> role permissions --> admin home tiles
+```
+
+- Signing in proves who someone is; it gives nothing by itself. A person is an admin only while an active row in `public.admins` points at their account. Their role (`public.roles`) lists permission strings such as `enquiries.view` or `staff.manage`.
+- The app checks permissions, never role names: the admin home shows each `AdminFeature` whose `requiredPermission` the role has (and whose flag is on), and every admin screen is wrapped in `AdminGuard.RequirePermission`.
+- The server enforces the same permissions with row level security (`private.has_permission(...)`), so a stale or tampered app can show a button but can't change anything it isn't allowed to.
+- Owner (every permission, can't be deleted) and Staff (dashboard, products, stock, enquiries) ship as defaults; both are editable. A database rule keeps at least one active admin with `staff.manage`, so the shop can't lock itself out.
+- The sign-in is kept on the phone encrypted with a key in the Android Keystore. It is checked with the server each time admin opens, so a removed or deactivated admin is signed out. Tokens renew a minute before they expire.
+- The admin route can't be switched off by a flag, so a wrong flag never locks the owner out.
+
 ## Feature registry
 
 A feature module binds its pieces into Hilt sets:
@@ -72,6 +87,7 @@ The Home screen is data-driven: rows in `home_sections` say which blocks appear,
 1. Copy `android/feature/template` to `android/feature/<name>`.
 2. Rename the package, route and flag key. Add the key to `FeatureKeys` and a row to `feature_flags` (start it disabled).
 3. Implement `CustomerFeature` (and a `HomeSectionRenderer` or `AdminFeature` if needed) and bind it `@IntoSet` in a Hilt module.
+   - For an admin module, copy `TemplateAdminFeature`: give it a route under `admin/`, the permission it needs, and wrap every screen in `guard.RequirePermission(...)`. Add a row level security policy using `private.has_permission('<permission>')` for the tables it writes. A brand-new permission string also goes in `Permissions` and into the roles that should have it.
 4. Write a ViewModel test with the fakes in `core:testing`.
 5. Turn the flag on (with a `minAppVersion` if older installs shouldn't see it).
 

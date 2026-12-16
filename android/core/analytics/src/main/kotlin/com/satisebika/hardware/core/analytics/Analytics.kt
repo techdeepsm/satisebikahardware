@@ -40,6 +40,9 @@ object AnalyticsEvents {
     fun themeChanged(mode: String) = AnalyticsEvent("theme_changed", mapOf("mode" to mode))
     fun bannerTapped(bannerId: String) = AnalyticsEvent("banner_tapped", mapOf("banner_id" to bannerId))
 
+    /** No account details are sent: only that an admin signed in. */
+    fun adminSignedIn() = AnalyticsEvent("admin_signed_in")
+
     private fun contactParams(source: ContactSource, productId: String?) = buildMap {
         put("source", source.id)
         productId?.let { put("product_id", it) }

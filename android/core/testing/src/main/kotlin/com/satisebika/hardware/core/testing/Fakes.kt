@@ -99,3 +99,40 @@ class FakeEnquiryRepository(var online: Boolean = true) : com.satisebika.hardwar
         sendRequests++
     }
 }
+
+/** Admin sign-in without a server: [accounts] maps email to account, every password but "wrong" works. */
+class FakeAdminAuthRepository(
+    private val accounts: Map<String, com.satisebika.hardware.core.model.AdminAccount> = emptyMap(),
+    initial: com.satisebika.hardware.core.model.AdminSession = com.satisebika.hardware.core.model.AdminSession.SignedOut,
+) : com.satisebika.hardware.core.domain.AdminAuthRepository {
+    val state = MutableStateFlow(initial)
+    override val session = state
+    var nextError: com.satisebika.hardware.core.model.SignInError? = null
+    var refreshCount = 0
+        private set
+    val attempts = mutableListOf<Pair<String, String>>()
+
+    override suspend fun signIn(email: String, password: String): com.satisebika.hardware.core.model.SignInResult {
+        attempts += email to password
+        nextError?.let { return com.satisebika.hardware.core.model.SignInResult.Failure(it) }
+        val account = accounts[email.trim().lowercase()]
+            ?: return com.satisebika.hardware.core.model.SignInResult.Failure(com.satisebika.hardware.core.model.SignInError.NOT_ADMIN)
+        if (password == "wrong") {
+            return com.satisebika.hardware.core.model.SignInResult.Failure(com.satisebika.hardware.core.model.SignInError.WRONG_DETAILS)
+        }
+        state.value = com.satisebika.hardware.core.model.AdminSession.SignedIn(account)
+        return com.satisebika.hardware.core.model.SignInResult.Success(account)
+    }
+
+    override suspend fun signOut() {
+        state.value = com.satisebika.hardware.core.model.AdminSession.SignedOut
+    }
+
+    override suspend fun refreshAccount() {
+        refreshCount++
+    }
+
+    override suspend fun accessToken(): String? =
+        if (state.value is com.satisebika.hardware.core.model.AdminSession.SignedIn) "token" else null
+}
+
