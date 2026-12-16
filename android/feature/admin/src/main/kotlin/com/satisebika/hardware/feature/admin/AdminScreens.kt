@@ -224,7 +224,7 @@ private fun AdminHomeContent(
 
     DashboardSection(
         dashboard = dashboard,
-        canOpenInbox = tools.any { it.route == Routes.ADMIN_ENQUIRIES },
+        openRoutes = tools.mapTo(HashSet()) { it.route },
         onOpenRoute = onOpenRoute,
         onRetry = onRetryDashboard,
     )

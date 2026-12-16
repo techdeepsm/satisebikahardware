@@ -32,7 +32,8 @@ import com.satisebika.hardware.core.ui.AdminLoading
 @Composable
 internal fun DashboardSection(
     dashboard: DashboardUi,
-    canOpenInbox: Boolean,
+    /** Routes of the tools this admin may open; a tile links to its tool only when listed. */
+    openRoutes: Set<String>,
     onOpenRoute: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -48,15 +49,19 @@ internal fun DashboardSection(
         }
         is DashboardUi.Loaded -> {
             SectionTitle(AdminStrings.dashboard.resolve())
-            StatsGrid(dashboard.stats, canOpenInbox, onOpenRoute)
+            StatsGrid(dashboard.stats, openRoutes, onOpenRoute)
             TopEnquired(dashboard.stats)
         }
     }
 }
 
 @Composable
-private fun StatsGrid(stats: DashboardStats, canOpenInbox: Boolean, onOpenRoute: (String) -> Unit) {
-    val openInbox: (() -> Unit)? = if (canOpenInbox) ({ onOpenRoute(Routes.ADMIN_ENQUIRIES) }) else null
+private fun StatsGrid(stats: DashboardStats, openRoutes: Set<String>, onOpenRoute: (String) -> Unit) {
+    fun opener(route: String): (() -> Unit)? = if (route in openRoutes) ({ onOpenRoute(route) }) else null
+    val openInbox = opener(Routes.ADMIN_ENQUIRIES)
+    val openProducts = opener(Routes.ADMIN_PRODUCTS)
+    // Low and out-of-stock numbers lead to the stock screen, or to products for someone without it.
+    val openStock = opener(Routes.ADMIN_STOCK) ?: openProducts
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         StatTile(AdminStrings.enquiriesNew, stats.enquiriesNew, Brand.Orange, Modifier.weight(1f), openInbox)
         StatTile(AdminStrings.enquiriesToday, stats.enquiriesToday, Brand.Navy, Modifier.weight(1f), openInbox)
@@ -66,9 +71,9 @@ private fun StatsGrid(stats: DashboardStats, canOpenInbox: Boolean, onOpenRoute:
         StatTile(AdminStrings.enquiriesContacted, stats.enquiriesContacted, Brand.Navy, Modifier.weight(1f), openInbox)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        StatTile(AdminStrings.productsActive, stats.productsActive, Brand.Navy, Modifier.weight(1f))
-        StatTile(AdminStrings.productsLow, stats.productsLow, Brand.OrangeDark, Modifier.weight(1f))
-        StatTile(AdminStrings.productsOut, stats.productsOut, MaterialTheme.colorScheme.error, Modifier.weight(1f))
+        StatTile(AdminStrings.productsActive, stats.productsActive, Brand.Navy, Modifier.weight(1f), openProducts)
+        StatTile(AdminStrings.productsLow, stats.productsLow, Brand.OrangeDark, Modifier.weight(1f), openStock)
+        StatTile(AdminStrings.productsOut, stats.productsOut, MaterialTheme.colorScheme.error, Modifier.weight(1f), openStock)
     }
 }
 
