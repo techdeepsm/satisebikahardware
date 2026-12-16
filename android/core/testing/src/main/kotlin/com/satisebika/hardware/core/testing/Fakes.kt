@@ -166,6 +166,14 @@ class FakeAdminAuthRepository(
         return SignInResult.Success(account)
     }
 
+    var nextCreateLogin = com.satisebika.hardware.core.model.CreateLoginResult.CHECK_EMAIL
+    val created = mutableListOf<String>()
+
+    override suspend fun createLogin(email: String, password: String): com.satisebika.hardware.core.model.CreateLoginResult {
+        created += email
+        return nextCreateLogin
+    }
+
     override suspend fun signOut() {
         state.value = AdminSession.SignedOut
     }
@@ -489,5 +497,93 @@ class FakeAdminFeaturesRepository(flags: List<FeatureFlag>) : AdminFeaturesRepos
         if (index < 0) return AdminResult.Failed(AdminError.NOT_ALLOWED)
         flags[index] = flags[index].copy(enabled = enabled)
         return AdminResult.Ok(Unit)
+    }
+}
+
+/** Staff, invites and roles for admin tests. Put an operation's name in [failures] to make it fail. */
+class FakeAdminStaffRepository(
+    members: List<com.satisebika.hardware.core.model.StaffMember> = emptyList(),
+    roles: List<com.satisebika.hardware.core.model.StaffRole> = emptyList(),
+    invites: List<com.satisebika.hardware.core.model.StaffInvite> = emptyList(),
+) : com.satisebika.hardware.core.domain.AdminStaffRepository {
+    val members = members.toMutableList()
+    val roles = roles.toMutableList()
+    val invites = invites.toMutableList()
+    val failures = mutableMapOf<String, AdminError>()
+
+    /** Emails that already have a confirmed login, so adding them makes them staff at once. */
+    val confirmedLogins = mutableSetOf<String>()
+
+    private fun fail(op: String): AdminResult.Failed? = failures[op]?.let { AdminResult.Failed(it) }
+
+    override suspend fun directory(): AdminResult<com.satisebika.hardware.core.model.StaffDirectory> =
+        fail("directory") ?: AdminResult.Ok(com.satisebika.hardware.core.model.StaffDirectory(members.toList(), invites.toList()))
+
+    override suspend fun roles(): AdminResult<List<com.satisebika.hardware.core.model.StaffRole>> = fail("roles") ?: AdminResult.Ok(roles.toList())
+
+    override suspend fun add(draft: com.satisebika.hardware.core.model.StaffDraft): AdminResult<com.satisebika.hardware.core.model.AddStaffOutcome> {
+        fail("add")?.let { return it }
+        val email = draft.email.trim().lowercase()
+        if (members.any { it.email == email }) return AdminResult.Ok(com.satisebika.hardware.core.model.AddStaffOutcome.ALREADY_STAFF)
+        return if (email in confirmedLogins) {
+            members += com.satisebika.hardware.core.model.StaffMember("u-$email", email, draft.displayName.trim(), draft.roleId, true)
+            AdminResult.Ok(com.satisebika.hardware.core.model.AddStaffOutcome.ADDED)
+        } else {
+            invites.removeAll { it.email == email }
+            invites += com.satisebika.hardware.core.model.StaffInvite(email, draft.displayName.trim(), draft.roleId, Instant.EPOCH)
+            AdminResult.Ok(com.satisebika.hardware.core.model.AddStaffOutcome.INVITED)
+        }
+    }
+
+    override suspend fun update(edit: com.satisebika.hardware.core.model.StaffEdit): AdminResult<com.satisebika.hardware.core.model.StaffMember> {
+        fail("update")?.let { return it }
+        val index = members.indexOfFirst { it.userId == edit.userId }
+        if (index < 0) return AdminResult.Failed(AdminError.NOT_ALLOWED)
+        val next = members[index].copy(displayName = edit.displayName.trim(), roleId = edit.roleId, active = edit.active)
+        members[index] = next
+        return AdminResult.Ok(next)
+    }
+
+    override suspend fun remove(userId: String): AdminResult<Unit> {
+        fail("remove")?.let { return it }
+        return if (members.removeAll { it.userId == userId }) AdminResult.Ok(Unit) else AdminResult.Failed(AdminError.NOT_ALLOWED)
+    }
+
+    override suspend fun cancelInvite(email: String): AdminResult<Unit> {
+        fail("cancelInvite")?.let { return it }
+        return if (invites.removeAll { it.email == email }) AdminResult.Ok(Unit) else AdminResult.Failed(AdminError.NOT_ALLOWED)
+    }
+
+    override suspend fun saveRole(draft: com.satisebika.hardware.core.model.RoleDraft): AdminResult<com.satisebika.hardware.core.model.StaffRole> {
+        fail("saveRole")?.let { return it }
+        val role = com.satisebika.hardware.core.model.StaffRole(
+            id = draft.id ?: "role-${roles.size + 1}",
+            name = LocalizedText(draft.nameBn.trim(), draft.nameEn.trim()),
+            permissions = draft.permissions,
+            isSystem = draft.isSystem,
+        )
+        val index = roles.indexOfFirst { it.id == role.id }
+        if (index >= 0) roles[index] = role else roles += role
+        return AdminResult.Ok(role)
+    }
+
+    override suspend fun deleteRole(id: String): AdminResult<Unit> {
+        fail("deleteRole")?.let { return it }
+        if (members.any { it.roleId == id }) return AdminResult.Failed(AdminError.NOT_ALLOWED)
+        return if (roles.removeAll { it.id == id && !it.isSystem }) AdminResult.Ok(Unit) else AdminResult.Failed(AdminError.NOT_ALLOWED)
+    }
+}
+
+/** An activity log for admin tests: [entries] newest first. */
+class FakeAdminActivityRepository(
+    val entries: List<com.satisebika.hardware.core.model.AuditEntry> = emptyList(),
+) : com.satisebika.hardware.core.domain.AdminActivityRepository {
+    var failure: AdminError? = null
+    val requests = mutableListOf<Long?>()
+
+    override suspend fun page(beforeId: Long?, limit: Int): AdminResult<List<com.satisebika.hardware.core.model.AuditEntry>> {
+        requests += beforeId
+        failure?.let { return AdminResult.Failed(it) }
+        return AdminResult.Ok(entries.filter { beforeId == null || it.id < beforeId }.take(limit))
     }
 }

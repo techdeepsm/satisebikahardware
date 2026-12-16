@@ -80,4 +80,20 @@ class SupabaseAuthApiTest {
         assertEquals(WhoAmIResult.Unauthorized, api.whoAmI("a1"))
         assertEquals(WhoAmIResult.ServerError, api.whoAmI("a1"))
     }
+
+    @Test
+    fun `sign-up tells email confirmation, taken emails and weak passwords apart`() = runTest {
+        server.enqueue(MockResponse().setBody("""{"id":"u9","email":"new@shop.in"}"""))
+        server.enqueue(MockResponse().setBody("""{"access_token":"a","refresh_token":"r","user":{}}"""))
+        server.enqueue(MockResponse().setResponseCode(422).setBody("""{"error_code":"user_already_exists"}"""))
+        server.enqueue(MockResponse().setResponseCode(422).setBody("""{"error_code":"weak_password"}"""))
+        server.enqueue(MockResponse().setResponseCode(429))
+
+        assertEquals(SignUpResult.CONFIRM_BY_EMAIL, api.signUp("new@shop.in", "longpassword"))
+        assertEquals("/auth/v1/signup", server.takeRequest().path)
+        assertEquals(SignUpResult.SIGNED_UP, api.signUp("new@shop.in", "longpassword"))
+        assertEquals(SignUpResult.ALREADY_EXISTS, api.signUp("new@shop.in", "longpassword"))
+        assertEquals(SignUpResult.WEAK_PASSWORD, api.signUp("new@shop.in", "longpassword"))
+        assertEquals(SignUpResult.TOO_MANY_TRIES, api.signUp("new@shop.in", "longpassword"))
+    }
 }

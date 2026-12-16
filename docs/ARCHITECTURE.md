@@ -41,6 +41,7 @@ Admin screen --> ViewModel --> Admin*Repository (core:admindata) --REST + admin 
 
 - Admin modules so far: `feature:admin-enquiries` (inbox), `feature:admin-products` (Products tile: list, add, edit, duplicate, archive, photos; Stock tile: change many products' stock at once) `feature:admin-categories` (add, rename, reorder, hide, picture), `feature:admin-banners` (picture, headline, link to a product or category, start and end dates, order) and `feature:admin-notices` (short notices with a colour style and dates).
 - `feature:admin-settings` holds two tiles: Store settings (closed today, shop details, logo, weekly hours with split shifts, holidays, starting language, colour preset) and the Owner-only Features screen (switch customer features on or off; features that aren't built yet are not listed). The colour preset (`store_settings.theme`) is applied by `SatisebikaTheme`; the starting language applies until a person picks their own.
+- `feature:admin-staff` holds three tiles: Staff (add by email with a role, change role or name, switch off, remove, cancel a waiting invite), Roles (name in both languages and permissions; built-in roles can't be deleted and a role in use can't be deleted) and Activity log (who changed what, with the changed fields).
 - Push messages are not built yet. The `push` flag, the `push.send` permission and the module layout leave room to add them later without changing other modules.
 - Banners and notices reach customers through two home-screen sections in `feature:home` (`BannerCarouselRenderer`, `NoticeStripRenderer`). Dates are whole days in Indian time (`ContentRules`): a banner set to end on the 20th shows until midnight after the 20th, and the home screen checks the schedule again every minute.
 - Products are archived, never deleted, so old enquiries still name them. A save never changes a product's archived state: that has its own button and needs `products.archive`. A database trigger lets someone with only `stock.edit` change stock and nothing else.
@@ -80,6 +81,22 @@ Long-press logo on Store info --> admin route --> Supabase Auth (email + passwor
 - Owner (every permission, can't be deleted) and Staff (dashboard, products, stock, enquiries) ship as defaults; both are editable. A database rule keeps at least one active admin with `staff.manage`, so the shop can't lock itself out.
 - The sign-in is kept on the phone encrypted with a key in the Android Keystore. It is checked with the server each time admin opens, so a removed or deactivated admin is signed out. Tokens renew a minute before they expire.
 - The admin route can't be switched off by a flag, so a wrong flag never locks the owner out.
+
+### Adding staff
+
+```
+New staff member: admin sign-in screen --> "New staff? Make your login" --> Supabase Auth sign-up --> confirm email
+Owner:            Staff screen --> rpc/add_staff(email, name, role)
+                    --> confirmed login exists: row in public.admins at once ("added")
+                    --> no confirmed login yet: row in public.staff_invites ("waiting")
+Database:         auth.users email confirmed --> private.claim_staff_invite() --> admins row, invite deleted
+```
+
+- Nobody makes an account for someone else. Each person makes their own login in the app, and the owner adds their email with a role. The two can happen in either order.
+- Access starts only once the email is confirmed and a matching invite or admin row exists. A sign-up alone gives nothing.
+- The Staff screen stops you changing your own role or switching yourself off, and warns before a change that would leave nobody able to manage staff. The database rule above refuses such a change anyway.
+- Roles are edited on the Roles screen. Permissions not listed there yet (`push.send`, `home.edit`) are kept as they are when a role is saved.
+- The Activity log reads `audit_log` newest first, 50 entries at a time, and needs `audit.view`.
 
 ## Feature registry
 

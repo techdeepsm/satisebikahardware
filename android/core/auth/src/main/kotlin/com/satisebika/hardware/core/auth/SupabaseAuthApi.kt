@@ -65,10 +65,14 @@ internal sealed interface WhoAmIResult {
     data object ServerError : WhoAmIResult
 }
 
+/** What the server said when asked to make a new login. */
+internal enum class SignUpResult { CONFIRM_BY_EMAIL, SIGNED_UP, ALREADY_EXISTS, WEAK_PASSWORD, TOO_MANY_TRIES, SERVER_ERROR }
+
 /** The calls admin sign-in needs. Every call throws [IOException] when there is no connection. */
 internal interface AuthApi {
     val isConfigured: Boolean
     suspend fun signIn(email: String, password: String): TokenResult
+    suspend fun signUp(email: String, password: String): SignUpResult
     suspend fun refresh(refreshToken: String): TokenResult
     suspend fun whoAmI(accessToken: String): WhoAmIResult
     suspend fun signOut(accessToken: String)
@@ -89,6 +93,31 @@ internal class SupabaseAuthApi @Inject constructor(
 
     override suspend fun signIn(email: String, password: String): TokenResult =
         tokenCall("password", json.encodeToString(PasswordGrant.serializer(), PasswordGrant(email, password)))
+
+    /**
+     * Makes a login. When the project asks for email confirmation the answer has no tokens and
+     * a confirmation email is sent; the login can't be used (or become an admin) until then.
+     */
+    override suspend fun signUp(email: String, password: String): SignUpResult = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("$authUrl/signup")
+            .header("apikey", config.publishableKey)
+            .post(json.encodeToString(PasswordGrant.serializer(), PasswordGrant(email, password)).toRequestBody(JSON))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            when {
+                response.isSuccessful -> if (text.contains("\"access_token\"")) SignUpResult.SIGNED_UP else SignUpResult.CONFIRM_BY_EMAIL
+                response.code == 429 -> SignUpResult.TOO_MANY_TRIES
+                else -> when (errorCode(text)) {
+                    "user_already_exists", "email_exists" -> SignUpResult.ALREADY_EXISTS
+                    "weak_password" -> SignUpResult.WEAK_PASSWORD
+                    "over_email_send_rate_limit", "over_request_rate_limit" -> SignUpResult.TOO_MANY_TRIES
+                    else -> SignUpResult.SERVER_ERROR
+                }
+            }
+        }
+    }
 
     override suspend fun refresh(refreshToken: String): TokenResult =
         tokenCall("refresh_token", json.encodeToString(RefreshGrant.serializer(), RefreshGrant(refreshToken)))

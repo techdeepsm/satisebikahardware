@@ -17,6 +17,7 @@ import com.satisebika.hardware.core.model.AdminResult
 import com.satisebika.hardware.core.model.DashboardStats
 import com.satisebika.hardware.core.model.Permissions
 import com.satisebika.hardware.core.model.AdminSession
+import com.satisebika.hardware.core.model.CreateLoginResult
 import com.satisebika.hardware.core.model.SignInError
 import com.satisebika.hardware.core.model.SignInResult
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +39,23 @@ data class SignInForm(
     val error: SignInError? = null,
 ) {
     val canSubmit: Boolean get() = !submitting && AdminSignInRules.canSubmit(email, password)
+}
+
+/** The new-staff login form. [result] is set once the server has answered. */
+data class CreateLoginForm(
+    val email: String = "",
+    val password: String = "",
+    val repeat: String = "",
+    val showPassword: Boolean = false,
+    val submitting: Boolean = false,
+    val result: CreateLoginResult? = null,
+) {
+    val canSubmit: Boolean get() = !submitting && AdminSignInRules.canCreate(email, password, repeat)
+    val tooShort: Boolean get() = password.isNotEmpty() && password.length < AdminSignInRules.NEW_PASSWORD_MIN
+    val mismatch: Boolean get() = repeat.isNotEmpty() && repeat != password
+
+    /** The login was made; the form now shows what happens next. */
+    val done: Boolean get() = result == CreateLoginResult.CHECK_EMAIL || result == CreateLoginResult.READY
 }
 
 sealed interface AdminUiState {
@@ -81,6 +99,48 @@ class AdminViewModel @Inject constructor(
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), AdminUiState.Restoring)
+
+    private val mutableCreate = MutableStateFlow<CreateLoginForm?>(null)
+
+    /** The new-staff login form while it's open; null shows the sign-in form. */
+    val createForm: StateFlow<CreateLoginForm?> = mutableCreate.asStateFlow()
+
+    fun openCreateLogin() {
+        mutableCreate.value = CreateLoginForm(email = mutableForm.value.email)
+    }
+
+    fun closeCreateLogin() {
+        val made = mutableCreate.value?.takeIf { it.done }?.email
+        mutableCreate.value = null
+        if (made != null) mutableForm.update { it.copy(email = made, password = "", error = null) }
+    }
+
+    fun onCreateEmail(value: String) = mutableCreate.update { it?.copy(email = value, result = null) }
+
+    fun onCreatePassword(value: String) = mutableCreate.update { it?.copy(password = value, result = null) }
+
+    fun onCreateRepeat(value: String) = mutableCreate.update { it?.copy(repeat = value, result = null) }
+
+    fun onToggleCreatePassword() = mutableCreate.update { it?.copy(showPassword = !it.showPassword) }
+
+    fun createLogin() {
+        val current = mutableCreate.value ?: return
+        if (!current.canSubmit) return
+        mutableCreate.value = current.copy(submitting = true, result = null)
+        viewModelScope.launch {
+            val result = auth.createLogin(current.email, current.password)
+            mutableCreate.update { form ->
+                form?.copy(
+                    submitting = false,
+                    result = result,
+                    email = AdminSignInRules.cleanEmail(form.email),
+                    // The password never stays in memory longer than it has to.
+                    password = "",
+                    repeat = "",
+                )
+            }
+        }
+    }
 
     fun onEmailChange(value: String) = mutableForm.update { it.copy(email = value, error = null) }
 

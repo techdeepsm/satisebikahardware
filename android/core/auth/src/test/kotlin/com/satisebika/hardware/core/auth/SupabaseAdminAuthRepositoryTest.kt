@@ -37,6 +37,15 @@ private class FakeAuthApi : AuthApi {
         return signInResult
     }
 
+    var signUpResult = SignUpResult.CONFIRM_BY_EMAIL
+    val signUps = mutableListOf<String>()
+
+    override suspend fun signUp(email: String, password: String): SignUpResult {
+        if (offline) throw IOException("offline")
+        signUps += email
+        return signUpResult
+    }
+
     override suspend fun refresh(refreshToken: String): TokenResult {
         refreshCalls++
         if (offline) throw IOException("offline")
@@ -163,5 +172,29 @@ class SupabaseAdminAuthRepositoryTest {
         assertEquals(AdminSession.SignedOut, repo.session.value)
         assertNull(store.saved)
         assertEquals(listOf("a1"), api.signedOutTokens)
+    }
+
+    @Test
+    fun `creating a login sends the cleaned email and never signs in`() = runTest {
+        val repo = repository()
+
+        val result = repo.createLogin("  New@Shop.in ", "longpassword")
+
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.CHECK_EMAIL, result)
+        assertEquals(listOf("new@shop.in"), api.signUps)
+        assertEquals(AdminSession.SignedOut, repo.session.value)
+        assertNull(store.saved)
+    }
+
+    @Test
+    fun `creating a login explains taken emails, weak passwords and no connection`() = runTest {
+        val repo = repository()
+
+        api.signUpResult = SignUpResult.ALREADY_EXISTS
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.ALREADY_EXISTS, repo.createLogin("a@b.in", "longpassword"))
+        api.signUpResult = SignUpResult.WEAK_PASSWORD
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.WEAK_PASSWORD, repo.createLogin("a@b.in", "longpassword"))
+        api.offline = true
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.OFFLINE, repo.createLogin("a@b.in", "longpassword"))
     }
 }
