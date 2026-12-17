@@ -67,7 +67,7 @@ class StaffViewModelTest {
     fun `a bad email is pointed out and nothing is sent`() {
         val vm = viewModel()
         vm.openAdd()
-        vm.editAdd { it.copy(email = "nope") }
+        vm.editAdd { it.copy(email = "12345") }
         vm.submitAdd()
         assertTrue(vm.state.value.showProblems)
         assertEquals(setOf(StaffProblem.EMAIL_INVALID), vm.state.value.problems)
@@ -84,6 +84,17 @@ class StaffViewModelTest {
         assertNull(state.adding)
         assertEquals(StaffMessage.INVITED, state.message)
         assertTrue(state.invites.any { it.email == "salma@shop.in" })
+    }
+
+    @Test
+    fun `a mobile number becomes a waiting invite with a join code`() {
+        val vm = viewModel()
+        vm.openAdd()
+        vm.editAdd { it.copy(email = "98765 43210", displayName = "Nilu") }
+        vm.submitAdd()
+        val invite = vm.state.value.invites.single { it.displayName == "Nilu" }
+        assertEquals("9876543210", invite.login)
+        assertEquals("123456", invite.joinCode)
     }
 
     @Test

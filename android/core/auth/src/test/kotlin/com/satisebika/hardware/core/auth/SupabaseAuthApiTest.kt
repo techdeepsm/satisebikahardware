@@ -82,18 +82,27 @@ class SupabaseAuthApiTest {
     }
 
     @Test
-    fun `sign-up tells email confirmation, taken emails and weak passwords apart`() = runTest {
-        server.enqueue(MockResponse().setBody("""{"id":"u9","email":"new@shop.in"}"""))
-        server.enqueue(MockResponse().setBody("""{"access_token":"a","refresh_token":"r","user":{}}"""))
-        server.enqueue(MockResponse().setResponseCode(422).setBody("""{"error_code":"user_already_exists"}"""))
-        server.enqueue(MockResponse().setResponseCode(422).setBody("""{"error_code":"weak_password"}"""))
+    fun `joining posts to the staff-signup function and reads its answers`() = runTest {
+        server.enqueue(MockResponse().setBody("""{"result":"ready"}"""))
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"result":"already_exists"}"""))
+        server.enqueue(MockResponse().setResponseCode(403).setBody("""{"result":"wrong_code","tries_left":3}"""))
+        server.enqueue(MockResponse().setResponseCode(423).setBody("""{"result":"locked"}"""))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"result":"not_invited"}"""))
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"result":"weak_password"}"""))
         server.enqueue(MockResponse().setResponseCode(429))
+        server.enqueue(MockResponse().setResponseCode(500).setBody("oops"))
 
-        assertEquals(SignUpResult.CONFIRM_BY_EMAIL, api.signUp("new@shop.in", "longpassword"))
-        assertEquals("/auth/v1/signup", server.takeRequest().path)
-        assertEquals(SignUpResult.SIGNED_UP, api.signUp("new@shop.in", "longpassword"))
-        assertEquals(SignUpResult.ALREADY_EXISTS, api.signUp("new@shop.in", "longpassword"))
-        assertEquals(SignUpResult.WEAK_PASSWORD, api.signUp("new@shop.in", "longpassword"))
-        assertEquals(SignUpResult.TOO_MANY_TRIES, api.signUp("new@shop.in", "longpassword"))
+        assertEquals(JoinResult.READY, api.join("9876543210", "123456", "longpassword"))
+        val request = server.takeRequest()
+        assertEquals("/functions/v1/staff-signup", request.path)
+        assertEquals("pub-key", request.getHeader("apikey"))
+        assertTrue(request.body.readUtf8().contains("\"code\":\"123456\""))
+        assertEquals(JoinResult.ALREADY_EXISTS, api.join("9876543210", "123456", "longpassword"))
+        assertEquals(JoinResult.WRONG_CODE, api.join("9876543210", "123456", "longpassword"))
+        assertEquals(JoinResult.LOCKED, api.join("9876543210", "123456", "longpassword"))
+        assertEquals(JoinResult.NOT_INVITED, api.join("9876543210", "123456", "longpassword"))
+        assertEquals(JoinResult.WEAK_PASSWORD, api.join("9876543210", "123456", "longpassword"))
+        assertEquals(JoinResult.TOO_MANY_TRIES, api.join("9876543210", "123456", "longpassword"))
+        assertEquals(JoinResult.SERVER_ERROR, api.join("9876543210", "123456", "longpassword"))
     }
 }

@@ -9,24 +9,28 @@ internal object StaffStrings {
     val subtitle = tr("কে অ্যাডমিন খুলতে পারবেন এবং কী করতে পারবেন", "Who can open admin, and what they can do")
     val howTitle = tr("নতুন কর্মী যোগ করার নিয়ম", "How adding staff works")
     val howBody = tr(
-        "১. কর্মী অ্যাপের অ্যাডমিন লগইন পাতায় \"নিজের লগইন তৈরি করুন\" থেকে লগইন বানিয়ে ইমেল নিশ্চিত করবেন।\n২. আপনি এখানে তাঁর ইমেল ও ভূমিকা যোগ করবেন। আগে বা পরে, যেকোনো ক্রমে।",
-        "1. The staff member makes their own login from \"Make your login\" on the admin sign-in page, and confirms their email.\n2. You add their email and role here, before or after, in any order.",
+        "১. এখানে কর্মীর মোবাইল নম্বর বা ইউজারনেম আর ভূমিকা যোগ করুন।\n২. নিচে \"লগইনের অপেক্ষায়\" তালিকায় ৬ অঙ্কের একটি কোড দেখাবে। কোডটি কর্মীকে দিন।\n৩. কর্মী অ্যাডমিন অ্যাপে \"নিজের লগইন তৈরি করুন\" খুলে মোবাইল নম্বর বা ইউজারনেম, কোড আর নিজের পাসওয়ার্ড দেবেন।",
+        "1. Add the staff member's mobile number or username and their role here.\n2. A 6-digit code shows under \"Waiting for their login\" below. Give them the code.\n3. They open \"Make your login\" in the admin app and enter the mobile number or username, the code and a password of their own.",
     )
     val people = tr("কর্মীরা", "People")
     val waiting = tr("লগইনের অপেক্ষায়", "Waiting for their login")
     val waitingHelp = tr(
-        "ইমেল নিশ্চিত করলেই এঁরা নিজে থেকে কর্মী তালিকায় চলে আসবেন।",
-        "They join the list by themselves once they confirm their email.",
+        "কোড দিয়ে লগইন তৈরি করলেই এঁরা নিজে থেকে কর্মী তালিকায় চলে আসবেন। কোডটি শুধু তাঁকেই দিন।",
+        "They join the list by themselves once they make their login with the code. Give the code only to them.",
     )
     val you = tr("আপনি", "You")
     val off = tr("বন্ধ", "Switched off")
     val add = tr("কর্মী যোগ করুন", "Add staff")
     val addTitle = tr("নতুন কর্মী", "New staff member")
     val editTitle = tr("কর্মীর তথ্য", "Staff member")
-    val email = tr("ইমেল", "Email")
+    val email = tr("মোবাইল নম্বর বা ইউজারনেম", "Mobile number or username")
+    val joinCode = tr("লগইন কোড", "Join code")
     val name = tr("নাম (ঐচ্ছিক)", "Name (optional)")
     val role = tr("ভূমিকা", "Role")
-    val emailInvalid = tr("সঠিক ইমেল দিন।", "Please enter a valid email.")
+    val emailInvalid = tr(
+        "সঠিক ১০ অঙ্কের মোবাইল নম্বর, বা ৩ থেকে ২০ অক্ষরের ইউজারনেম দিন (ইংরেজি ছোট হাতের অক্ষর দিয়ে শুরু)।",
+        "Enter a 10-digit mobile number, or a username of 3 to 20 characters starting with a small English letter.",
+    )
     val roleMissing = tr("একটি ভূমিকা বেছে নিন।", "Please pick a role.")
     val addButton = tr("যোগ করুন", "Add")
     val adding = tr("যোগ হচ্ছে…", "Adding…")
@@ -49,14 +53,14 @@ internal object StaffStrings {
     val cancelInvite = tr("বাতিল করুন", "Cancel invite")
     val cancelInviteTitle = tr("এই আমন্ত্রণ বাতিল করবেন?", "Cancel this invite?")
     val cancelInviteBody = tr(
-        "এই ইমেলে লগইন হলেও অ্যাডমিনে ঢোকা যাবে না।",
-        "A login with this email won't open admin.",
+        "এই লগইনে আর অ্যাডমিনে ঢোকা যাবে না, আর কোডটিও কাজ করবে না।",
+        "This login won't open admin, and the code stops working.",
     )
     val keep = tr("রেখে দিন", "Keep it")
     val emptyPeople = tr("এখনও কোনো কর্মী নেই।", "No staff yet.")
     val addedDone = tr("কর্মী যোগ হয়েছে। এখন লগইন করতে পারবেন।", "Added. They can sign in now.")
-    val invitedDone = tr("আমন্ত্রণ রাখা হয়েছে। ইমেল নিশ্চিত করলেই ঢুকতে পারবেন।", "Invite saved. They get in once they confirm their email.")
-    val alreadyDone = tr("এই ইমেল আগে থেকেই কর্মী তালিকায় আছে।", "This email is already on the staff list.")
+    val invitedDone = tr("যোগ হয়েছে। নিচের কোডটি কর্মীকে দিন।", "Added. Give them the code shown below.")
+    val alreadyDone = tr("এই লগইন আগে থেকেই কর্মী তালিকায় আছে।", "This login is already on the staff list.")
     val removedDone = tr("কর্মী সরানো হয়েছে", "Removed")
     val inviteCancelledDone = tr("আমন্ত্রণ বাতিল হয়েছে", "Invite cancelled")
 }

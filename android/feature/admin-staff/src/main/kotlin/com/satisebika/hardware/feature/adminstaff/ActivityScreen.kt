@@ -42,6 +42,7 @@ import com.satisebika.hardware.core.localisation.resolve
 import com.satisebika.hardware.core.model.AppLanguage
 import com.satisebika.hardware.core.model.AuditAction
 import com.satisebika.hardware.core.model.AuditEntry
+import com.satisebika.hardware.core.model.displayLogin
 import com.satisebika.hardware.core.ui.AdminErrorCard
 import com.satisebika.hardware.core.ui.AdminHeader
 import com.satisebika.hardware.core.ui.AdminLoading
@@ -124,7 +125,7 @@ private fun EntryRow(entry: AuditEntry, expanded: Boolean, onToggle: () -> Unit)
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(icon, tint = tint, container = container, size = 40.dp, iconSize = 20.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                val who = entry.actorEmail ?: ActivityStrings.system.resolve()
+                val who = entry.actorEmail?.let(::displayLogin) ?: ActivityStrings.system.resolve()
                 val what = ActivityStrings.table(entry.table).resolve()
                 Text(
                     "$who ${ActivityStrings.action(entry.action).resolve()} · $what",

@@ -183,10 +183,10 @@ class FakeAdminAuthRepository(
         private set
     val attempts = mutableListOf<Pair<String, String>>()
 
-    override suspend fun signIn(email: String, password: String): SignInResult {
-        attempts += email to password
+    override suspend fun signIn(login: String, password: String): SignInResult {
+        attempts += login to password
         nextError?.let { return SignInResult.Failure(it) }
-        val account = accounts[email.trim().lowercase()]
+        val account = accounts[login.trim().lowercase()]
             ?: return SignInResult.Failure(SignInError.NOT_ADMIN)
         if (password == "wrong") {
             return SignInResult.Failure(SignInError.WRONG_DETAILS)
@@ -195,11 +195,13 @@ class FakeAdminAuthRepository(
         return SignInResult.Success(account)
     }
 
-    var nextCreateLogin = com.satisebika.hardware.core.model.CreateLoginResult.CHECK_EMAIL
+    var nextCreateLogin = com.satisebika.hardware.core.model.CreateLoginResult.READY
     val created = mutableListOf<String>()
+    val createdCodes = mutableListOf<String>()
 
-    override suspend fun createLogin(email: String, password: String): com.satisebika.hardware.core.model.CreateLoginResult {
-        created += email
+    override suspend fun createLogin(login: String, code: String, password: String): com.satisebika.hardware.core.model.CreateLoginResult {
+        created += login
+        createdCodes += code
         return nextCreateLogin
     }
 
@@ -552,14 +554,15 @@ class FakeAdminStaffRepository(
 
     override suspend fun add(draft: com.satisebika.hardware.core.model.StaffDraft): AdminResult<com.satisebika.hardware.core.model.AddStaffOutcome> {
         fail("add")?.let { return it }
-        val email = draft.email.trim().lowercase()
+        val email = com.satisebika.hardware.core.domain.AdminSignInRules.cleanEmail(draft.email)
         if (members.any { it.email == email }) return AdminResult.Ok(com.satisebika.hardware.core.model.AddStaffOutcome.ALREADY_STAFF)
         return if (email in confirmedLogins) {
             members += com.satisebika.hardware.core.model.StaffMember("u-$email", email, draft.displayName.trim(), draft.roleId, true)
             AdminResult.Ok(com.satisebika.hardware.core.model.AddStaffOutcome.ADDED)
         } else {
             invites.removeAll { it.email == email }
-            invites += com.satisebika.hardware.core.model.StaffInvite(email, draft.displayName.trim(), draft.roleId, Instant.EPOCH)
+            val code = if (com.satisebika.hardware.core.domain.AdminSignInRules.isMobileOrUsername(draft.email)) "123456" else null
+            invites += com.satisebika.hardware.core.model.StaffInvite(email, draft.displayName.trim(), draft.roleId, Instant.EPOCH, code)
             AdminResult.Ok(com.satisebika.hardware.core.model.AddStaffOutcome.INVITED)
         }
     }

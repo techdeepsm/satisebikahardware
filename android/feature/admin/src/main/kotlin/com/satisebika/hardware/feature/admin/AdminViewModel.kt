@@ -44,18 +44,19 @@ data class SignInForm(
 /** The new-staff login form. [result] is set once the server has answered. */
 data class CreateLoginForm(
     val email: String = "",
+    val code: String = "",
     val password: String = "",
     val repeat: String = "",
     val showPassword: Boolean = false,
     val submitting: Boolean = false,
     val result: CreateLoginResult? = null,
 ) {
-    val canSubmit: Boolean get() = !submitting && AdminSignInRules.canCreate(email, password, repeat)
+    val canSubmit: Boolean get() = !submitting && AdminSignInRules.canCreate(email, code, password, repeat)
     val tooShort: Boolean get() = password.isNotEmpty() && password.length < AdminSignInRules.NEW_PASSWORD_MIN
     val mismatch: Boolean get() = repeat.isNotEmpty() && repeat != password
 
     /** The login was made; the form now shows what happens next. */
-    val done: Boolean get() = result == CreateLoginResult.CHECK_EMAIL || result == CreateLoginResult.READY
+    val done: Boolean get() = result == CreateLoginResult.READY
 }
 
 sealed interface AdminUiState {
@@ -106,7 +107,7 @@ class AdminViewModel @Inject constructor(
     val createForm: StateFlow<CreateLoginForm?> = mutableCreate.asStateFlow()
 
     fun openCreateLogin() {
-        mutableCreate.value = CreateLoginForm(email = mutableForm.value.email)
+        mutableCreate.value = CreateLoginForm(email = mutableForm.value.email.takeIf { '@' !in it }.orEmpty())
     }
 
     fun closeCreateLogin() {
@@ -116,6 +117,8 @@ class AdminViewModel @Inject constructor(
     }
 
     fun onCreateEmail(value: String) = mutableCreate.update { it?.copy(email = value, result = null) }
+
+    fun onCreateCode(value: String) = mutableCreate.update { it?.copy(code = value.filter(Char::isDigit).take(6), result = null) }
 
     fun onCreatePassword(value: String) = mutableCreate.update { it?.copy(password = value, result = null) }
 
@@ -128,12 +131,12 @@ class AdminViewModel @Inject constructor(
         if (!current.canSubmit) return
         mutableCreate.value = current.copy(submitting = true, result = null)
         viewModelScope.launch {
-            val result = auth.createLogin(current.email, current.password)
+            val result = auth.createLogin(current.email, current.code, current.password)
             mutableCreate.update { form ->
                 form?.copy(
                     submitting = false,
                     result = result,
-                    email = AdminSignInRules.cleanEmail(form.email),
+                    email = form.email.trim(),
                     // The password never stays in memory longer than it has to.
                     password = "",
                     repeat = "",

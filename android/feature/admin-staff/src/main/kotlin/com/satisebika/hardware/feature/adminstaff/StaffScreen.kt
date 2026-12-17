@@ -204,7 +204,7 @@ private fun MemberRow(member: StaffMember, role: StaffRole?, isMe: Boolean, onCl
                 val name = if (isMe) "${member.label} (${StaffStrings.you.resolve()})" else member.label
                 Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (member.displayName.isNotBlank()) {
-                    Text(member.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(member.login, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 val roleName = role?.name?.resolve() ?: member.roleId
                 val status = if (member.active) roleName else "$roleName · ${StaffStrings.off.resolve()}"
@@ -224,11 +224,18 @@ private fun InviteRow(invite: StaffInvite, role: StaffRole?, enabled: Boolean, o
         Row(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(Icons.Outlined.HourglassTop, tint = Brand.Navy, container = MaterialTheme.colorScheme.surfaceVariant)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(invite.displayName.ifBlank { invite.email }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(invite.displayName.ifBlank { invite.login }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (invite.displayName.isNotBlank()) {
-                    Text(invite.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(invite.login, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Text(role?.name?.resolve() ?: invite.roleId, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                invite.joinCode?.let { code ->
+                    Text(
+                        "${StaffStrings.joinCode.resolve()}: ${code.chunked(3).joinToString(" ")}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = Brand.Orange,
+                    )
+                }
             }
             TextButton(onClick = onCancel, enabled = enabled) { Text(StaffStrings.cancelInvite.resolve()) }
         }
@@ -284,7 +291,7 @@ private fun AddStaffSheet(state: StaffUiState, viewModel: StaffViewModel) {
                 null
             },
             enabled = !state.saving,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -319,7 +326,7 @@ private fun EditStaffSheet(state: StaffUiState, viewModel: StaffViewModel) {
     val isMe = state.isMe(edit.userId)
     SheetColumn {
         Text(StaffStrings.editTitle.resolve(), style = MaterialTheme.typography.titleLarge)
-        Text(member.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(member.login, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(
             value = edit.displayName,
             onValueChange = { v -> viewModel.edit { it.copy(displayName = v) } },

@@ -37,13 +37,13 @@ private class FakeAuthApi : AuthApi {
         return signInResult
     }
 
-    var signUpResult = SignUpResult.CONFIRM_BY_EMAIL
-    val signUps = mutableListOf<String>()
+    var joinResult = JoinResult.READY
+    val joins = mutableListOf<Pair<String, String>>()
 
-    override suspend fun signUp(email: String, password: String): SignUpResult {
+    override suspend fun join(login: String, code: String, password: String): JoinResult {
         if (offline) throw IOException("offline")
-        signUps += email
-        return signUpResult
+        joins += login to code
+        return joinResult
     }
 
     override suspend fun refresh(refreshToken: String): TokenResult {
@@ -175,26 +175,30 @@ class SupabaseAdminAuthRepositoryTest {
     }
 
     @Test
-    fun `creating a login sends the cleaned email and never signs in`() = runTest {
+    fun `creating a login sends the login and cleaned code and never signs in`() = runTest {
         val repo = repository()
 
-        val result = repo.createLogin("  New@Shop.in ", "longpassword")
+        val result = repo.createLogin("  98765 43210 ", " 123 456 ", "longpassword")
 
-        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.CHECK_EMAIL, result)
-        assertEquals(listOf("new@shop.in"), api.signUps)
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.READY, result)
+        assertEquals(listOf("98765 43210" to "123456"), api.joins)
         assertEquals(AdminSession.SignedOut, repo.session.value)
         assertNull(store.saved)
     }
 
     @Test
-    fun `creating a login explains taken emails, weak passwords and no connection`() = runTest {
+    fun `creating a login explains taken logins, wrong codes, weak passwords and no connection`() = runTest {
         val repo = repository()
 
-        api.signUpResult = SignUpResult.ALREADY_EXISTS
-        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.ALREADY_EXISTS, repo.createLogin("a@b.in", "longpassword"))
-        api.signUpResult = SignUpResult.WEAK_PASSWORD
-        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.WEAK_PASSWORD, repo.createLogin("a@b.in", "longpassword"))
+        api.joinResult = JoinResult.ALREADY_EXISTS
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.ALREADY_EXISTS, repo.createLogin("ramesh", "123456", "longpassword"))
+        api.joinResult = JoinResult.WRONG_CODE
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.WRONG_CODE, repo.createLogin("ramesh", "123456", "longpassword"))
+        api.joinResult = JoinResult.LOCKED
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.CODE_LOCKED, repo.createLogin("ramesh", "123456", "longpassword"))
+        api.joinResult = JoinResult.WEAK_PASSWORD
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.WEAK_PASSWORD, repo.createLogin("ramesh", "123456", "longpassword"))
         api.offline = true
-        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.OFFLINE, repo.createLogin("a@b.in", "longpassword"))
+        assertEquals(com.satisebika.hardware.core.model.CreateLoginResult.OFFLINE, repo.createLogin("ramesh", "123456", "longpassword"))
     }
 }

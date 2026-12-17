@@ -10,8 +10,11 @@ data class AdminAccount(
 ) {
     fun can(permission: String): Boolean = permission in permissions
 
-    /** What to call the admin on screen: their name, or their email when no name is set. */
-    val label: String get() = displayName.ifBlank { email }
+    /** The login as people know it: the mobile number, the username, or the email. */
+    val login: String get() = displayLogin(email)
+
+    /** What to call the admin on screen: their name, or their login when no name is set. */
+    val label: String get() = displayName.ifBlank { login }
 }
 
 /** Where admin sign-in stands on this phone. */

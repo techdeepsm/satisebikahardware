@@ -13,6 +13,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.satisebika.hardware.core.designsystem.SatisebikaTheme
 import com.satisebika.hardware.core.localisation.LocalAppLanguage
 import com.satisebika.hardware.core.model.ThemeMode
+import com.satisebika.hardware.core.updater.AppUpdatePrompt
+import com.satisebika.hardware.core.updater.UpdateConfig
 import com.satisebika.hardware.navigation.AppShell
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
                         place = ready.place,
                         onToggleLanguage = viewModel::toggleLanguage,
                     )
+                    AppUpdatePrompt(UpdateConfig("app-release.apk", BuildConfig.VERSION_NAME, BuildConfig.DEBUG))
                 }
             }
         }

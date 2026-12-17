@@ -23,7 +23,7 @@ class StaffRulesTest {
 
     @Test
     fun `adding staff needs a valid email and a role`() {
-        assertEquals(setOf(StaffProblem.EMAIL_INVALID, StaffProblem.ROLE_MISSING), StaffRules.staffProblems(StaffDraft("nope")))
+        assertEquals(setOf(StaffProblem.EMAIL_INVALID, StaffProblem.ROLE_MISSING), StaffRules.staffProblems(StaffDraft("no")))
         assertTrue(StaffRules.staffProblems(StaffDraft(" Rahim@Shop.in ", roleId = "staff")).isEmpty())
     }
 
