@@ -16,18 +16,12 @@ object ExpenseCategories {
     val ALL = listOf(RENT, ELECTRICITY, WAGES, TRANSPORT, TEA_SNACKS, REPAIRS, OTHER)
 }
 
-/** Where an expense was paid from: the shop's cash box, or anything else (UPI, bank). */
-object PaidFrom {
-    const val CASH = "cash"
-    const val OTHER = "other"
-}
-
 data class Expense(
     val id: Long,
     val date: LocalDate,
     val category: String,
     val amount: Double,
-    val paidFrom: String,
+    val paidFrom: PaidFrom,
     val note: String?,
     val by: String?,
     val at: Instant?,
@@ -39,7 +33,7 @@ data class ExpenseDraft(
     val date: LocalDate,
     val category: String,
     val amount: Double,
-    val paidFrom: String,
+    val paidFrom: PaidFrom,
     val note: String?,
 )
 

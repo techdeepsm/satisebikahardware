@@ -6,6 +6,7 @@ import com.satisebika.hardware.core.model.AdminResult
 import com.satisebika.hardware.core.model.AdminSession
 import com.satisebika.hardware.core.model.ExpenseDraft
 import com.satisebika.hardware.core.model.LocalizedText
+import com.satisebika.hardware.core.model.PaidFrom
 import com.satisebika.hardware.core.testing.FakeAdminAuthRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -80,7 +81,7 @@ class SupabaseAdminCashRepositoryTest {
     @Test
     fun `adding an expense wraps it and reads the id`() = runTest {
         server.enqueue(MockResponse().setBody("7"))
-        val draft = ExpenseDraft("c-1", LocalDate.of(2026, 12, 17), "rent", 5000.0, "other", null)
+        val draft = ExpenseDraft("c-1", LocalDate.of(2026, 12, 17), "rent", 5000.0, PaidFrom.OTHER, null)
         val id = (repository.addExpense(draft) as AdminResult.Ok).value
         assertEquals(7L, id)
         val p = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject["p"]!!.jsonObject
@@ -100,5 +101,6 @@ class SupabaseAdminCashRepositoryTest {
         assertEquals(1, list.size)
         assertEquals("tea_snacks", list[0].category)
         assertNull(list[0].note)
+        assertEquals(PaidFrom.CASH, list[0].paidFrom)
     }
 }

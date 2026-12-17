@@ -31,7 +31,7 @@ data class ExpenseForm(
     val date: LocalDate,
     val category: String = ExpenseCategories.OTHER,
     val amount: String = "",
-    val paidFrom: String = PaidFrom.CASH,
+    val paidFrom: PaidFrom = PaidFrom.CASH,
     val note: String = "",
     val amountError: Boolean = false,
     val saving: Boolean = false,
@@ -105,7 +105,7 @@ class ExpensesViewModel @Inject constructor(
 
     fun onFormAmount(text: String) = editForm { it.copy(amount = text, amountError = false) }
 
-    fun onFormPaidFrom(paidFrom: String) = editForm { it.copy(paidFrom = paidFrom) }
+    fun onFormPaidFrom(paidFrom: PaidFrom) = editForm { it.copy(paidFrom = paidFrom) }
 
     fun onFormNote(text: String) = editForm { it.copy(note = text.take(200)) }
 

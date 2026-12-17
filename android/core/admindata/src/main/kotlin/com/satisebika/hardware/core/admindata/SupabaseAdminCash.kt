@@ -8,6 +8,7 @@ import com.satisebika.hardware.core.model.CashCloseRow
 import com.satisebika.hardware.core.model.CashDay
 import com.satisebika.hardware.core.model.Expense
 import com.satisebika.hardware.core.model.ExpenseDraft
+import com.satisebika.hardware.core.model.PaidFrom
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -93,7 +94,7 @@ internal data class ExpenseDto(
         date = LocalDate.parse(expenseDate),
         category = category,
         amount = amount,
-        paidFrom = paidFrom,
+        paidFrom = PaidFrom.fromId(paidFrom),
         note = note?.takeIf { it.isNotBlank() },
         by = by,
         at = at?.let { runCatching { parseInstant(it) }.getOrNull() },
@@ -138,7 +139,7 @@ class SupabaseAdminCashRepository @Inject constructor(
             put("expense_date", draft.date.toString())
             put("category", draft.category)
             put("amount", draft.amount)
-            put("paid_from", draft.paidFrom)
+            put("paid_from", draft.paidFrom.id)
             put("note", draft.note?.trim().orEmpty())
         }
         val body = buildJsonObject { put("p", p) }.toString()
