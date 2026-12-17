@@ -19,7 +19,7 @@
 | `core:analytics` | Event catalogue and tracker interface. |
 | `core:commerce-api` | Interfaces only (cart, orders, payments, coupons, reviews, chat) so commerce can be added later without reshaping the app. |
 | `core:testing` | Fakes and test rules. |
-| `feature:*` | One module per feature. Gradle includes every folder under `feature/` automatically: folders whose name starts with `admin` go into `admin-app`, the rest into `app`. |
+| `feature:*` | One module per feature. Gradle includes every folder under `feature/` automatically: folders whose name starts with `admin` go into `admin-app`, the rest into `app`, except `feature:template`, an example to copy that is compiled and checked but in neither app. |
 
 Features depend on `core:*` only, never on each other or on `app`.
 
@@ -122,7 +122,7 @@ The Home screen is data-driven: rows in `home_sections` say which blocks appear,
 1. Copy `android/feature/template` to `android/feature/<name>`.
 2. Rename the package, route and flag key. Add the key to `FeatureKeys` and a row to `feature_flags` (start it disabled).
 3. Implement `CustomerFeature` (and a `HomeSectionRenderer` or `AdminFeature` if needed) and bind it `@IntoSet` in a Hilt module.
-   - For an admin module, copy `TemplateAdminFeature`: give it a route under `admin/`, the permission it needs, and wrap every screen in `guard.RequirePermission(...)`. Add a row level security policy using `private.has_permission('<permission>')` for the tables it writes. A brand-new permission string also goes in `Permissions` and into the roles that should have it.
+   - For an admin module, name the folder `admin-<name>` so it goes into the admin app (other folders go into the shop app; `template` itself goes into neither), keep only `TemplateAdminFeature`: give it a route under `admin/`, the permission it needs, and wrap every screen in `guard.RequirePermission(...)`. Add a row level security policy using `private.has_permission('<permission>')` for the tables it writes. A brand-new permission string also goes in `Permissions` and into the roles that should have it.
 4. Write a ViewModel test with the fakes in `core:testing`.
 5. Turn the flag on (with a `minAppVersion` if older installs shouldn't see it).
 

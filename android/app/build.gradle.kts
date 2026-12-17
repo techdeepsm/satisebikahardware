@@ -77,9 +77,10 @@ dependencies {
     ).forEach { implementation(project(it)) }
 
     // Every module under feature/ is included automatically, so a new feature needs no edit here.
-    // Admin modules (folders starting with "admin") go into the separate admin app instead.
+    // Admin modules (folders starting with "admin") go into the separate admin app instead, and
+    // feature/template is only an example to copy, so neither app includes it.
     rootProject.childProjects["feature"]?.childProjects?.values
-        ?.filter { !it.name.startsWith("admin") }
+        ?.filter { !it.name.startsWith("admin") && it.name != "template" }
         ?.forEach { implementation(project(it.path)) }
 
     implementation(libs.androidx.core.ktx)
