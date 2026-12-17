@@ -21,6 +21,8 @@ object Routes {
     const val ADMIN_STOCK = "admin/stock"
     const val ADMIN_SALES = "admin/sales"
     const val ADMIN_REPORTS = "admin/reports"
+    const val ADMIN_CASH = "admin/cash"
+    const val ADMIN_EXPENSES = "admin/expenses"
     const val ADMIN_CATEGORIES = "admin/categories"
     const val ADMIN_BANNERS = "admin/banners"
     const val ADMIN_NOTICES = "admin/notices"
