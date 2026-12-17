@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher label. All in-app text is bilingual Kotlin (core:localisation), not string resources. -->
+    <string name="app_name" translatable="false">সতীসেবিকা অ্যাডমিন</string>
+</resources>

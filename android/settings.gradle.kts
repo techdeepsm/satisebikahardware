@@ -18,6 +18,7 @@ dependencyResolutionManagement {
 rootProject.name = "Satisebika"
 
 include(":app")
+include(":admin-app")
 
 // Every folder under core/ and feature/ that has a build.gradle.kts is a module.
 // Adding a feature = adding a folder. No edit here, no edit in CI.

@@ -4,7 +4,8 @@
 
 | Module | What it holds |
 |---|---|
-| `app` | Application class, `MainActivity`, the app shell (top bar, bottom bar, NavHost). It names no feature. |
+| `app` | The shop app customers use: Application class, `MainActivity`, the app shell (top bar, bottom bar, NavHost). It includes every `feature:*` module except the admin ones, and names no feature. |
+| `admin-app` | The separate Satisebika Admin app (`com.satisebika.hardware.admin`): opens on admin sign-in and includes only the `feature:admin*` modules. Same version, signing key and Supabase settings as `app`. |
 | `core:model` | Plain data classes: catalogue, store settings, feature flags, home sections, permissions. |
 | `core:common` | Pure Kotlin helpers: store-hours logic, search matching, Indian phone numbers, call/WhatsApp/map links, clock, dispatchers. |
 | `core:domain` | Repository interfaces and use cases (store status, active features, home layout, enquiry rules and submit, contact options). |
@@ -18,7 +19,7 @@
 | `core:analytics` | Event catalogue and tracker interface. |
 | `core:commerce-api` | Interfaces only (cart, orders, payments, coupons, reviews, chat) so commerce can be added later without reshaping the app. |
 | `core:testing` | Fakes and test rules. |
-| `feature:*` | One module per feature. Gradle includes every folder under `feature/` automatically. |
+| `feature:*` | One module per feature. Gradle includes every folder under `feature/` automatically: folders whose name starts with `admin` go into `admin-app`, the rest into `app`. |
 
 Features depend on `core:*` only, never on each other or on `app`.
 
@@ -71,7 +72,7 @@ Features never depend on each other. A product page opens the form with `navigat
 ## Admin sign-in and permissions
 
 ```
-Long-press logo on Store info --> admin route --> Supabase Auth (email + password)
+Satisebika Admin app --> admin route --> Supabase Auth (email + password)
                                                --> rpc/admin_whoami --> role permissions --> admin home tiles
 ```
 
