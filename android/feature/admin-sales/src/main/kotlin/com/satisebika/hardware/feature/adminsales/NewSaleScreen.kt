@@ -1,5 +1,7 @@
 package com.satisebika.hardware.feature.adminsales
 
+import com.satisebika.hardware.core.adminscan.rememberBarcodeScan
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,6 +70,11 @@ internal fun NewSaleScreen(onDone: () -> Unit, viewModel: NewSaleViewModel = hil
         val profit = saved.profit?.takeIf { viewModel.canSeeProfit }?.let { SalesStrings.savedProfit(moneyText(it, language)).resolve() }
         if (profit == null) head else "$head · $profit"
     }
+    val unavailableText = SalesStrings.scanUnavailable.resolve()
+    val scan = rememberBarcodeScan(
+        onCode = viewModel::onScanned,
+        onUnavailable = { Toast.makeText(context, unavailableText, Toast.LENGTH_SHORT).show() },
+    )
     LaunchedEffect(state.saved) {
         if (savedText != null) {
             Toast.makeText(context, savedText, Toast.LENGTH_LONG).show()
@@ -88,13 +95,36 @@ internal fun NewSaleScreen(onDone: () -> Unit, viewModel: NewSaleViewModel = hil
             } else {
                 items(state.lines, key = { it.item.id }) { line -> LineCard(line, state.saving, viewModel) }
                 item {
-                    OutlinedButton(
-                        onClick = viewModel::openPicker,
-                        enabled = !state.saving,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-                        Text(SalesStrings.addItem.resolve())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = viewModel::openPicker,
+                            enabled = !state.saving,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                            Text(SalesStrings.addItem.resolve())
+                        }
+                        OutlinedButton(
+                            onClick = scan,
+                            enabled = !state.saving,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
+                            Text(SalesStrings.scan.resolve())
+                        }
+                    }
+                }
+                state.scanMiss?.let { miss ->
+                    item {
+                        val code = state.scanCode.orEmpty()
+                        Text(
+                            when (miss) {
+                                ScanMiss.NOT_FOUND -> SalesStrings.scanNotFound(code)
+                                ScanMiss.OUT_OF_STOCK -> SalesStrings.scanOut(code)
+                            }.resolve(),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                 }
                 item { TotalsSection(state, viewModel) }

@@ -30,6 +30,22 @@ internal object InventoryStrings {
     fun lowCount(n: String) = tr("$n টি কম", "$n low")
     fun outCount(n: String) = tr("$n টি শেষ", "$n out")
     val labelOnly = tr("শুধু লেবেল", "Label only")
+    val scan = tr("ক্যামেরায় বারকোড পড়ুন", "Scan a barcode")
+    val scanUnavailable = tr("এই ফোনে স্ক্যানার চালু করা গেল না।", "The scanner couldn't start on this phone.")
+    fun scanNoMatch(code: String) = tr("$code বারকোডে কোনো পণ্য নেই।", "No product has the barcode $code.")
+    val printLabels = tr("বারকোড লেবেল ছাপুন", "Print barcode labels")
+
+    // Labels
+    val labelsTitle = tr("বারকোড লেবেল", "Barcode labels")
+    val labelsSubtitle = tr("A4 পাতায় ২৪টি স্টিকার। PDF সেভ করে ছাপুন।", "24 stickers on an A4 sheet. Save the PDF and print it.")
+    val selectAll = tr("সব বাছুন", "Select all")
+    val selectNone = tr("কিছুই না", "Clear")
+    val copies = tr("কপি", "Copies")
+    val withPrice = tr("দাম ছাপুন", "Print the price")
+    val noBarcodes = tr("কোনো পণ্যে এখনও বারকোড নেই। স্টক পাতায় \"সব পণ্যে বারকোড দিন\" চাপুন।", "No product has a barcode yet. Tap \"Give every product a barcode\" on the Stock page.")
+    fun makePdf(n: String) = tr("PDF বানান ($n টি লেবেল)", "Make PDF ($n labels)")
+    fun pdfSaved(n: String) = tr("$n টি লেবেলের PDF সেভ হয়েছে", "PDF with $n labels saved")
+    val pdfFailed = tr("PDF সেভ করা গেল না। আবার চেষ্টা করুন।", "The PDF couldn't be saved. Try again.")
 
     // Product history
     val history = tr("আসা-যাওয়ার খাতা", "History")

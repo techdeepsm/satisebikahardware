@@ -47,6 +47,9 @@ data class BillLine(
 
 enum class BillProblem { NO_ITEMS, BAD_LINES, BAD_DISCOUNT, BAD_SPLIT, NEED_CUSTOMER }
 
+/** Why a scanned code didn't add anything. */
+enum class ScanMiss { NOT_FOUND, OUT_OF_STOCK }
+
 data class NewSaleUiState(
     val loading: Boolean = true,
     val products: List<InventoryItem> = emptyList(),
@@ -66,6 +69,8 @@ data class NewSaleUiState(
     val error: AdminError? = null,
     val detail: String? = null,
     val saved: SavedSale? = null,
+    val scanMiss: ScanMiss? = null,
+    val scanCode: String? = null,
 ) {
     val subtotal: Double get() = InventoryRules.money(lines.sumOf { it.amount })
 
@@ -125,6 +130,28 @@ class NewSaleViewModel @Inject constructor(
     fun addItem(item: InventoryItem) = edit { state ->
         val price = item.price?.takeIf { it > 0 }?.let { InventoryRules.plain(it) }.orEmpty()
         state.copy(lines = state.lines + BillLine(item, price = price), picking = false)
+    }
+
+    /** Adds the product with this barcode, or one more of it when it is already on the bill. */
+    fun onScanned(code: String) = edit { state ->
+        val item = state.products.firstOrNull { it.barcode.equals(code, ignoreCase = true) }
+        val existing = item?.let { found -> state.lines.firstOrNull { it.item.id == found.id } }
+        when {
+            item == null -> state.copy(scanMiss = ScanMiss.NOT_FOUND, scanCode = code)
+            existing != null -> state.copy(
+                scanMiss = null,
+                scanCode = null,
+                problem = null,
+                lines = state.lines.map { line ->
+                    if (line.item.id == item.id) line.copy(qty = InventoryRules.plain((line.qtyValue ?: 0.0) + 1.0), qtyError = false) else line
+                },
+            )
+            item.tracked && item.qty <= 0 -> state.copy(scanMiss = ScanMiss.OUT_OF_STOCK, scanCode = code)
+            else -> {
+                val price = item.price?.takeIf { it > 0 }?.let { InventoryRules.plain(it) }.orEmpty()
+                state.copy(scanMiss = null, scanCode = null, problem = null, lines = state.lines + BillLine(item, price = price))
+            }
+        }
     }
 
     fun removeLine(productId: String) = edit { state -> state.copy(lines = state.lines.filterNot { it.item.id == productId }) }
