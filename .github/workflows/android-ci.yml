@@ -33,7 +33,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # Says whether the Supabase secrets reached the build, never what they are.
       - name: Check Supabase settings
