@@ -1,11 +1,21 @@
 name: Android release
 
-# Push a tag like v1.2.0, or press "Run workflow" in the Actions tab and type a
-# version like 1.2.0, to build the signed shop app and admin app (AAB and APK each).
-# versionName comes from the tag or the typed version, versionCode from the run number.
+# Builds the signed shop app and admin app (AAB and APK each) and puts them on a GitHub release.
+# - Every merge to main that changes the apps makes a release by itself: the newest release's
+#   version with the last number raised by one (v1.2.0 becomes v1.2.1).
+# - Pressing "Run workflow" in the Actions tab and typing a version like 1.3.0 picks the version.
+# - Pushing a tag like v1.3.0 does the same.
+# versionCode comes from the run number, so every release installs over the one before.
 on:
   push:
+    branches: [main]
     tags: ['v*.*.*']
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'supabase/**'
+      - '.github/workflows/android-ci.yml'
+      - '.github/workflows/supabase-deploy.yml'
   workflow_dispatch:
     inputs:
       version:
@@ -14,6 +24,11 @@ on:
 
 permissions:
   contents: write
+
+# One release at a time, so two quick merges get two versions in order.
+concurrency:
+  group: android-release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -59,11 +74,20 @@ jobs:
       - name: Set version
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             version="${INPUT_VERSION#v}"
-          else
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
             version="${GITHUB_REF_NAME#v}"
+          else
+            # A merge to main: raise the last number of the newest release.
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n1)
+            latest="${latest:-1.0.0}"
+            IFS=. read -r major minor patch <<< "$latest"
+            version="$major.$minor.$((patch + 1))"
+            echo "Newest release is v$latest, so this one is v$version."
           fi
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Version must look like 1.0.0, got '$version'."

@@ -41,14 +41,11 @@ Keep `upload.jks` and its passwords somewhere safe outside the repo. With Play A
 
 ## Releasing
 
-```
-git tag v1.0.0
-git push origin v1.0.0
-```
+Releases happen by themselves. Every merge to `main` that changes the apps builds both signed apps and puts them on a new GitHub release, raising the last number of the newest version (`v1.2.0` becomes `v1.2.1`). Changes to only the README, `docs/` or `supabase/` make no release.
 
-Or, without a terminal: open the Actions tab, pick **Android release**, press **Run workflow** on `main` and type the version, like `1.0.0`.
+To pick the version yourself, for example `1.3.0` for a bigger update: open the Actions tab, pick **Android release**, press **Run workflow** on `main` and type the version. Pushing a tag such as `v1.3.0` does the same. Later automatic releases count up from the newest version (`v1.3.1`).
 
-The release workflow sets versionName from the tag or typed version (`1.0.0`) and versionCode from the run number, then attaches the signed AAB and APK to a GitHub release named `v1.0.0`. When you run it by hand, the release creates that tag on the commit it built.
+The release workflow sets versionName from that version and versionCode from the run number, then attaches the signed AAB and APK of both apps to a GitHub release named after the version, creating its tag on the commit it built.
 
 ## Creating the first Owner account
 

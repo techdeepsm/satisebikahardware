@@ -54,4 +54,4 @@ The debug build needs no keys or secrets.
 
 ## Release
 
-Open the **Actions** tab, pick **Android release**, press **Run workflow** on `main` and type the version, like `1.2.0`. The workflow builds both apps, signs them and puts the APKs and AABs on a GitHub release named `v1.2.0`. It needs the signing secrets listed in `docs/SETUP.md`.
+Every merge to `main` that changes the apps makes a new signed release by itself, with the last number of the version raised by one (`v1.2.0` becomes `v1.2.1`). To pick a version yourself, like `1.3.0`, open the **Actions** tab, pick **Android release**, press **Run workflow** on `main` and type it. Releases need the signing secrets listed in `docs/SETUP.md`.
