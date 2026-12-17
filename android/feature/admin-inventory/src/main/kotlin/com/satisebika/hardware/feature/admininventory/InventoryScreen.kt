@@ -1,5 +1,8 @@
 package com.satisebika.hardware.feature.admininventory
 
+import com.satisebika.hardware.core.adminscan.rememberBarcodeScan
+import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,8 +74,18 @@ import com.satisebika.hardware.core.ui.StatusPill
 internal fun InventoryScreen(
     onOpen: (String) -> Unit,
     onStockIn: () -> Unit,
+    onLabels: () -> Unit,
     viewModel: InventoryViewModel = hiltViewModel(),
 ) {
+    val scanContext = LocalContext.current
+    val unavailableText = InventoryStrings.scanUnavailable.resolve()
+    val scan = rememberBarcodeScan(
+        onCode = { code ->
+            val match = viewModel.onScanned(code)
+            if (match != null) onOpen(match.id)
+        },
+        onUnavailable = { Toast.makeText(scanContext, unavailableText, Toast.LENGTH_SHORT).show() },
+    )
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val language = LocalAppLanguage.current
@@ -129,6 +142,10 @@ internal fun InventoryScreen(
                                 IconButton(onClick = { viewModel.onQuery("") }) {
                                     Icon(Icons.Outlined.Close, contentDescription = AdminUiStrings.cancel.resolve())
                                 }
+                            } else {
+                                IconButton(onClick = scan) {
+                                    Icon(Icons.Outlined.QrCodeScanner, contentDescription = InventoryStrings.scan.resolve())
+                                }
                             }
                         },
                         placeholder = { Text(InventoryStrings.searchHint.resolve()) },
@@ -174,6 +191,17 @@ internal fun InventoryScreen(
                         ) {
                             Icon(Icons.Outlined.QrCode2, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                             Text(InventoryStrings.giveBarcodes.resolve())
+                        }
+                    }
+                }
+                if (!state.loading && state.canEdit && state.items.any { it.barcode != null }) {
+                    item {
+                        OutlinedButton(
+                            onClick = onLabels,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
+                        ) {
+                            Icon(Icons.Outlined.Print, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text(InventoryStrings.printLabels.resolve())
                         }
                     }
                 }

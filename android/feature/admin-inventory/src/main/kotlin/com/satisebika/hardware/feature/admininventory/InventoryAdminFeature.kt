@@ -25,6 +25,7 @@ internal object InventoryRoutes {
     private const val ITEM = "${Routes.ADMIN_STOCK}/item"
     const val ITEM_PATTERN = "$ITEM?${LedgerViewModel.ARG_ID}={${LedgerViewModel.ARG_ID}}"
     const val STOCK_IN = "${Routes.ADMIN_STOCK}/in"
+    const val LABELS = "${Routes.ADMIN_STOCK}/labels"
 
     fun item(id: String) = "$ITEM?${LedgerViewModel.ARG_ID}=${URLEncoder.encode(id, "UTF-8")}"
 }
@@ -44,6 +45,7 @@ class InventoryAdminFeature @Inject constructor(private val guard: AdminGuard) :
                 InventoryScreen(
                     onOpen = { navigator.navigate(InventoryRoutes.item(it)) },
                     onStockIn = { navigator.navigate(InventoryRoutes.STOCK_IN) },
+                    onLabels = { navigator.navigate(InventoryRoutes.LABELS) },
                 )
             }
         }
@@ -52,6 +54,9 @@ class InventoryAdminFeature @Inject constructor(private val guard: AdminGuard) :
             arguments = listOf(navArgument(LedgerViewModel.ARG_ID) { type = NavType.StringType }),
         ) {
             guard.RequirePermission(Permissions.STOCK_EDIT, navigator) { LedgerScreen() }
+        }
+        composable(InventoryRoutes.LABELS) {
+            guard.RequirePermission(Permissions.STOCK_EDIT, navigator) { LabelsScreen() }
         }
         composable(InventoryRoutes.STOCK_IN) {
             guard.RequirePermission(Permissions.PURCHASES_CREATE, navigator) { StockInScreen(onDone = navigator::back) }

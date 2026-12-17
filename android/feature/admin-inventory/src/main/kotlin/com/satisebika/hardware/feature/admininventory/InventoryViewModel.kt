@@ -110,6 +110,12 @@ class InventoryViewModel @Inject constructor(
 
     fun onQuery(query: String) = mutableState.update { it.copy(query = query) }
 
+    /** The one product with this barcode, or null. Also puts the code in the search box. */
+    fun onScanned(code: String): InventoryItem? {
+        mutableState.update { it.copy(query = code) }
+        return mutableState.value.items.singleOrNull { it.barcode.equals(code, ignoreCase = true) }
+    }
+
     fun onFilter(filter: InventoryFilter) = mutableState.update { it.copy(filter = filter) }
 
     fun assignBarcodes() {
