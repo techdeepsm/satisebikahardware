@@ -14,7 +14,6 @@ internal object AdminStrings {
     val hidePassword = tr("পাসওয়ার্ড লুকান", "Hide password")
     val signIn = tr("লগইন করুন", "Sign in")
     val signingIn = tr("লগইন হচ্ছে…", "Signing in…")
-    val backToShop = tr("দোকানে ফিরে যান", "Back to the shop")
 
     val newStaffLink = tr("নতুন কর্মী? নিজের লগইন তৈরি করুন", "New staff? Make your login")
     val createTitle = tr("কর্মীর লগইন তৈরি", "Make a staff login")
@@ -75,6 +74,36 @@ internal object AdminStrings {
     val openInbox = tr("জিজ্ঞাসা দেখুন", "Open enquiries")
     fun timesAsked(count: String) = tr("$count বার", "$count times")
     val checking = tr("যাচাই হচ্ছে…", "Checking…")
+
+    val appName = tr("সতীসেবিকা অ্যাডমিন", "Satisebika Admin")
+    val greeting = tr("নমস্কার, আজকের অবস্থা", "Hello, here's today")
+    val greetingPlain = tr("নমস্কার", "Hello")
+    fun newHeadline(count: String, zero: Boolean) =
+        if (zero) tr("নতুন কোনো জিজ্ঞাসা নেই", "No new enquiries") else tr("${count}টি নতুন জিজ্ঞাসা এসেছে", "$count new enquiries")
+    val statNew = tr("নতুন", "New")
+    val statWaiting = tr("উত্তর বাকি", "To answer")
+    val statProducts = tr("পণ্য", "Products")
+    val statLow = tr("স্টক কম", "Low stock")
+    fun waitingAlert(count: String) = tr(
+        "${count}টি জিজ্ঞাসার ৩ ঘণ্টা ধরে উত্তর বাকি",
+        "$count enquiries have waited over 3 hours",
+    )
+    val see = tr("দেখুন", "See")
+    val weekTitle = tr("জিজ্ঞাসা, এই সপ্তাহ", "Enquiries this week")
+    fun weekTotal(count: String) = tr("মোট $count", "Total $count")
+    val quickActions = tr("দ্রুত কাজ", "Quick actions")
+    val lowStockTitle = tr("স্টক কম", "Running low")
+    val updateStock = tr("স্টক আপডেট", "Update stock")
+    val outOfStockPill = tr("স্টক নেই", "Out")
+    val lowPill = tr("কম", "Low")
+    val allGood = tr("সব পণ্যের স্টক ঠিক আছে।", "Every product has enough stock.")
+
+    val moreTitle = tr("আরও", "More")
+    val allTools = tr("সব টুল", "All tools")
+    val language = tr("ভাষা", "Language")
+    val languageValue = tr("বাংলা", "English")
+    val switchLanguage = tr("English-এ বদলান", "Switch to বাংলা")
+    val appVersion = tr("অ্যাপ সংস্করণ", "App version")
 
     val noPermissionTitle = tr("অনুমতি নেই", "No permission")
     val noPermissionBody = tr(

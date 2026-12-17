@@ -12,6 +12,7 @@ import com.satisebika.hardware.core.model.Category
 import com.satisebika.hardware.core.model.ContentStatus
 import com.satisebika.hardware.core.model.Permissions
 import com.satisebika.hardware.core.model.Product
+import com.satisebika.hardware.core.model.StockStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -32,6 +33,8 @@ data class ProductsUiState(
     val categories: Map<String, Category> = emptyMap(),
     val query: String = "",
     val showArchived: Boolean = false,
+    /** The category chip picked, or null for every category. */
+    val category: String? = null,
     val error: AdminError? = null,
     val busyId: String? = null,
     val actionError: AdminError? = null,
@@ -40,11 +43,28 @@ data class ProductsUiState(
     val canEdit: Boolean = false,
     val canArchive: Boolean = false,
 ) {
-    val shown: List<Product>
+    /** Active or archived products that match the search, before the category chip. */
+    private val searched: List<Product>
         get() {
             val wanted = if (showArchived) ContentStatus.ARCHIVED else ContentStatus.ACTIVE
             return products.filter { it.status == wanted && ProductRules.matches(it, categoryName(it), query) }
         }
+
+    val shown: List<Product>
+        get() = searched.filter { category == null || it.categoryId == category }
+
+    /** Products per category for the chips, search applied; categories with none are left out. */
+    val categoryCounts: Map<String, Int>
+        get() = searched.mapNotNull { it.categoryId }.groupingBy { it }.eachCount()
+
+    /** The "All" chip's count. */
+    val searchedCount: Int get() = searched.size
+
+    val activeCount: Int get() = products.count { it.status == ContentStatus.ACTIVE }
+
+    /** Active products that are low or out of stock. */
+    val needStockCount: Int
+        get() = products.count { it.status == ContentStatus.ACTIVE && it.stock != StockStatus.IN_STOCK }
 
     val archivedCount: Int get() = products.count { it.status == ContentStatus.ARCHIVED }
 
@@ -80,6 +100,9 @@ class ProductsViewModel @Inject constructor(
     fun onQuery(query: String) = mutableState.update { it.copy(query = query) }
 
     fun onShowArchived(show: Boolean) = mutableState.update { it.copy(showArchived = show) }
+
+    /** Picks a category chip; picking the same one again shows every category. */
+    fun onCategory(id: String?) = mutableState.update { it.copy(category = if (it.category == id) null else id) }
 
     /** Pull to refresh or Try again. */
     fun refresh() {

@@ -113,4 +113,23 @@ class SupabaseAdminEnquiryRepositoryTest {
         assertEquals(11, stats.enquiriesWeek)
         assertEquals(listOf("ACC" to 4), stats.topEnquired)
     }
+
+    @Test
+    fun `dashboard reads the week and low stock, skipping a day it cannot read`() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"enquiries_waiting":2,
+                   "week_days":[{"day":"2026-12-15","count":4},{"day":"bad","count":9},{"day":"2026-12-16","count":1}],
+                   "low_stock":[{"id":"acc-cement","category_id":"construction","name_bn":"ACC সিমেন্ট","name_en":"ACC Cement","stock":"out_of_stock"},
+                                {"id":"tank","name_bn":"ট্যাঙ্ক","stock":"low"}]}""",
+            ),
+        )
+        val stats = (dashboard.load() as AdminResult.Ok).value
+        assertEquals(2, stats.enquiriesWaiting)
+        assertEquals(listOf(java.time.LocalDate.of(2026, 12, 15), java.time.LocalDate.of(2026, 12, 16)), stats.week.map { it.date })
+        assertEquals(listOf(4, 1), stats.week.map { it.count })
+        assertEquals(listOf(true, false), stats.lowStock.map { it.outOfStock })
+        assertEquals("ACC Cement", stats.lowStock.first().name.en)
+        assertEquals(null, stats.lowStock.last().categoryId)
+    }
 }

@@ -30,6 +30,20 @@ class ProductsViewModelTest {
     }
 
     @Test
+    fun `a category chip narrows the list and counts follow the search`() {
+        val vm = viewModel()
+        assertEquals(mapOf("cement" to 1, "paint" to 1), vm.state.value.categoryCounts)
+        assertEquals(2, vm.state.value.activeCount)
+        vm.onCategory("paint")
+        assertEquals(listOf("p2"), vm.state.value.shown.map { it.id })
+        vm.onCategory("paint")
+        assertNull(vm.state.value.category)
+        vm.onQuery("ACC")
+        assertEquals(mapOf("cement" to 1), vm.state.value.categoryCounts)
+        assertEquals(1, vm.state.value.searchedCount)
+    }
+
+    @Test
     fun `search also matches the category name`() {
         val vm = viewModel()
         vm.onQuery("রং")

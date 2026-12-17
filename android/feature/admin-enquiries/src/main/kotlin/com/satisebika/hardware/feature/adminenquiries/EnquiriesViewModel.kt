@@ -34,7 +34,7 @@ data class EnquiriesUiState(
     val loading: Boolean = true,
     /** A refresh the admin asked for, shown by the pull-to-refresh spinner. */
     val refreshing: Boolean = false,
-    /** What the server sent for [status] and [period]. Search narrows it on the phone. */
+    /** What the server sent for [period], every status. Status and search narrow it on the phone. */
     val all: List<AdminEnquiry> = emptyList(),
     val error: AdminError? = null,
     val selectedId: String? = null,
@@ -50,6 +50,13 @@ data class EnquiriesUiState(
         get() = all.filter { (status == null || it.status == status) && AdminEnquiryRules.matches(it, query) }
 
     val selected: AdminEnquiry? get() = all.firstOrNull { it.id == selectedId }
+
+    /** How many enquiries each status chip would show, search applied. */
+    val counts: Map<EnquiryStatus, Int>
+        get() = all.filter { AdminEnquiryRules.matches(it, query) }.groupingBy { it.status }.eachCount()
+
+    /** Every enquiry the search matches, whatever its status: the "All" chip's count. */
+    val matching: Int get() = all.count { AdminEnquiryRules.matches(it, query) }
 
     val noteChanged: Boolean get() = noteDraft.trim() != selected?.internalNote.orEmpty()
 }
@@ -80,11 +87,8 @@ class EnquiriesViewModel @Inject constructor(
         load(showSpinner = false)
     }
 
-    fun onStatusFilter(status: EnquiryStatus?) {
-        if (status == mutableState.value.status) return
-        mutableState.update { it.copy(status = status, loading = true, all = emptyList(), error = null) }
-        load(showSpinner = false)
-    }
+    /** Narrows the list on the phone: every status is already loaded, so the chips can show counts. */
+    fun onStatusFilter(status: EnquiryStatus?) = mutableState.update { it.copy(status = status) }
 
     fun onPeriod(period: EnquiryPeriod) {
         if (period == mutableState.value.period) return
@@ -118,7 +122,7 @@ class EnquiriesViewModel @Inject constructor(
     private fun load(showSpinner: Boolean): Job {
         loadJob?.cancel()
         if (showSpinner) mutableState.update { it.copy(refreshing = true) }
-        val filter = mutableState.value.let { EnquiryFilter(status = it.status, period = it.period) }
+        val filter = EnquiryFilter(status = null, period = mutableState.value.period)
         return viewModelScope.launch {
             val result = repository.list(filter)
             mutableState.update {
@@ -198,4 +202,28 @@ class EnquiriesViewModel @Inject constructor(
         const val AUTO_REFRESH_MS = 30_000L
         val SHOP_ZONE: ZoneId = ZoneId.of("Asia/Kolkata")
     }
+}
+
+/** One line of a list enquiry ("• ACC Cement × 10 bag"), as the shop app writes it into the message. */
+data class EnquiryItem(val name: String, val quantity: String)
+
+/** Splits an enquiry's message into the customer's own words and the list lines the shop app added. */
+object EnquiryItems {
+    private const val BULLET = "• "
+    private const val TIMES = " × "
+
+    fun items(message: String?): List<EnquiryItem> = message.orEmpty().lines().mapNotNull { line ->
+        val text = line.trim()
+        if (!text.startsWith(BULLET)) return@mapNotNull null
+        val body = text.removePrefix(BULLET)
+        val split = body.lastIndexOf(TIMES)
+        if (split <= 0) EnquiryItem(body.trim(), "") else EnquiryItem(body.substring(0, split).trim(), body.substring(split + TIMES.length).trim())
+    }.filter { it.name.isNotEmpty() }
+
+    /** The message without the list lines, or null when only the list was sent. */
+    fun note(message: String?): String? = message.orEmpty().lines()
+        .filterNot { it.trim().startsWith(BULLET) }
+        .joinToString("\n")
+        .trim()
+        .ifEmpty { null }
 }

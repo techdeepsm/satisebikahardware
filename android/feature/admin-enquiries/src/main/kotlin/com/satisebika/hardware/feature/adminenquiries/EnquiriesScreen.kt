@@ -3,46 +3,58 @@ package com.satisebika.hardware.feature.adminenquiries
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -50,14 +62,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.satisebika.hardware.core.designsystem.ArtKind
+import com.satisebika.hardware.core.designsystem.ArtTile
 import com.satisebika.hardware.core.designsystem.Brand
 import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.designsystem.component.EmptyState
@@ -68,12 +85,16 @@ import com.satisebika.hardware.core.model.AdminEnquiry
 import com.satisebika.hardware.core.model.AppLanguage
 import com.satisebika.hardware.core.model.EnquiryPeriod
 import com.satisebika.hardware.core.model.EnquiryStatus
+import com.satisebika.hardware.core.ui.AdminChip
+import com.satisebika.hardware.core.ui.AdminChipRow
+import com.satisebika.hardware.core.ui.AdminColors
 import com.satisebika.hardware.core.ui.AdminErrorCard
-import com.satisebika.hardware.core.ui.AdminHeader
+import com.satisebika.hardware.core.ui.AdminHero
 import com.satisebika.hardware.core.ui.AdminLoading
+import com.satisebika.hardware.core.ui.AdminSearchBox
 import com.satisebika.hardware.core.ui.AdminUiStrings
 import com.satisebika.hardware.core.ui.AdminWidth
-import com.satisebika.hardware.core.ui.ContactButtons
+import com.satisebika.hardware.core.ui.StatusPill
 import com.satisebika.hardware.core.ui.rememberContactLauncher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,6 +109,8 @@ internal fun EnquiriesScreen(viewModel: EnquiriesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val language = LocalAppLanguage.current
+    val contact = rememberContactLauncher()
     val savedText = EnquiriesStrings.exported.resolve()
     val failedText = EnquiriesStrings.exportFailed.resolve()
 
@@ -109,65 +132,65 @@ internal fun EnquiriesScreen(viewModel: EnquiriesViewModel = hiltViewModel()) {
         }
     }
 
-    AdminWidth {
-        PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item {
-                    val language = LocalAppLanguage.current
-                    AdminHeader(
-                        title = EnquiriesStrings.title.resolve(),
-                        subtitle = if (state.loading) null else EnquiriesStrings.count(Formatting.digits(state.shown.size.toString(), language)).resolve(),
-                        actions = {
-                            if (state.canExport) {
-                                IconButton(
-                                    onClick = { saveCsv.launch("enquiries-${LocalDate.now(EnquiriesViewModel.SHOP_ZONE)}.csv") },
-                                    enabled = state.shown.isNotEmpty(),
-                                ) {
-                                    Icon(Icons.Outlined.Download, contentDescription = EnquiriesStrings.export.resolve())
-                                }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val newCount = state.all.count { it.status == EnquiryStatus.NEW }
+        AdminHero(
+            title = EnquiriesStrings.title.resolve(),
+            subtitle = if (state.loading) null else EnquiriesStrings.newCount(Formatting.digits(newCount.toString(), language)).resolve(),
+            actions = {
+                if (state.canExport) {
+                    IconButton(
+                        onClick = { saveCsv.launch("enquiries-${LocalDate.now(EnquiriesViewModel.SHOP_ZONE)}.csv") },
+                        enabled = state.shown.isNotEmpty(),
+                    ) {
+                        Icon(Icons.Outlined.Download, contentDescription = EnquiriesStrings.export.resolve(), tint = Color.White)
+                    }
+                }
+            },
+        ) {
+            AdminSearchBox(state.query, viewModel::onQuery, EnquiriesStrings.searchHint.resolve(), Modifier.padding(top = 12.dp))
+        }
+        AdminWidth(Modifier.weight(1f)) {
+            PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item {
+                        AdminChipRow {
+                            AdminChip(EnquiriesStrings.allStatuses.resolve(), state.status == null, { viewModel.onStatusFilter(null) }, state.matching)
+                            EnquiryStatus.entries.forEach { status ->
+                                AdminChip(
+                                    EnquiriesStrings.status(status).resolve(),
+                                    state.status == status,
+                                    { viewModel.onStatusFilter(status) },
+                                    state.counts[status] ?: 0,
+                                )
                             }
-                        },
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = state.query,
-                        onValueChange = viewModel::onQuery,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (state.query.isNotEmpty()) {
-                                IconButton(onClick = { viewModel.onQuery("") }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = AdminUiStrings.cancel.resolve())
-                                }
-                            }
-                        },
-                        placeholder = { Text(EnquiriesStrings.searchHint.resolve()) },
-                        label = { Text(AdminUiStrings.search.resolve()) },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    )
-                }
-                item { StatusChips(state.status, viewModel::onStatusFilter) }
-                item { PeriodChips(state.period, viewModel::onPeriod) }
-                state.error?.let { error ->
-                    item { AdminErrorCard(error, onRetry = viewModel::refresh) }
-                }
-                when {
-                    state.loading -> item { AdminLoading() }
-                    state.shown.isEmpty() && state.error == null -> item {
-                        BrandCard(Modifier.fillMaxWidth()) {
-                            EmptyState(
-                                if (state.query.isBlank()) EnquiriesStrings.empty.resolve() else EnquiriesStrings.emptyFiltered.resolve(),
-                            )
                         }
                     }
-                    else -> items(state.shown, key = { it.id }) { enquiry ->
-                        EnquiryRow(enquiry, onClick = { viewModel.open(enquiry.id) })
+                    item { PeriodChips(state.period, viewModel::onPeriod) }
+                    state.error?.let { error ->
+                        item { AdminErrorCard(error, modifier = Modifier.padding(horizontal = 16.dp), onRetry = viewModel::refresh) }
+                    }
+                    when {
+                        state.loading -> item { AdminLoading() }
+                        state.shown.isEmpty() && state.error == null -> item {
+                            BrandCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                EmptyState(
+                                    if (state.query.isBlank()) EnquiriesStrings.empty.resolve() else EnquiriesStrings.emptyFiltered.resolve(),
+                                )
+                            }
+                        }
+                        else -> items(state.shown, key = { it.id }) { enquiry ->
+                            EnquiryCard(
+                                enquiry,
+                                onClick = { viewModel.open(enquiry.id) },
+                                onCall = { contact.call(enquiry.phone) },
+                                onWhatsapp = { contact.whatsapp(enquiry.phone, replyText(enquiry, null)) },
+                            )
+                        }
                     }
                 }
             }
@@ -175,99 +198,127 @@ internal fun EnquiriesScreen(viewModel: EnquiriesViewModel = hiltViewModel()) {
     }
 
     state.selected?.let { enquiry ->
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = viewModel::dismiss, sheetState = sheetState) {
+        Dialog(onDismissRequest = viewModel::dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             EnquiryDetail(enquiry, state, viewModel)
         }
     }
 }
 
 @Composable
-private fun StatusChips(selected: EnquiryStatus?, onSelect: (EnquiryStatus?) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(EnquiriesStrings.allStatuses.resolve()) })
-        EnquiryStatus.entries.forEach { status ->
-            FilterChip(
-                selected = selected == status,
-                onClick = { onSelect(status) },
-                label = { Text(EnquiriesStrings.status(status).resolve()) },
-                leadingIcon = { StatusDot(status) },
-            )
-        }
-    }
-}
-
-@Composable
 private fun PeriodChips(selected: EnquiryPeriod, onSelect: (EnquiryPeriod) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         EnquiryPeriod.entries.forEach { period ->
-            FilterChip(
-                selected = selected == period,
-                onClick = { onSelect(period) },
-                label = { Text(EnquiriesStrings.period(period).resolve()) },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer),
-            )
+            val on = selected == period
+            TextButton(onClick = { onSelect(period) }, modifier = Modifier.heightIn(min = 40.dp)) {
+                if (on) Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = Brand.Orange)
+                Text(
+                    EnquiriesStrings.period(period).resolve(),
+                    color = if (on) Brand.Orange else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                    modifier = Modifier.padding(start = if (on) 4.dp else 0.dp),
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun statusColor(status: EnquiryStatus): Color = when (status) {
-    EnquiryStatus.NEW -> Brand.Orange
-    EnquiryStatus.CONTACTED -> Brand.Navy
-    EnquiryStatus.CLOSED -> MaterialTheme.colorScheme.outline
-}
+/** Text colour, pill background and the card's side bar for each status. */
+private data class StatusLook(val text: Color, val background: Color, val bar: Color)
 
 @Composable
-private fun StatusDot(status: EnquiryStatus) {
-    Surface(Modifier.size(10.dp), shape = CircleShape, color = statusColor(status)) {}
+private fun look(status: EnquiryStatus): StatusLook = when (status) {
+    EnquiryStatus.NEW -> StatusLook(AdminColors.OrangeText, AdminColors.OrangeSoft, Brand.Orange)
+    EnquiryStatus.CONTACTED -> StatusLook(AdminColors.Green, AdminColors.GreenTint, AdminColors.Green)
+    EnquiryStatus.CLOSED -> StatusLook(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant, AdminColors.Line)
 }
 
 @Composable
 private fun StatusLabel(status: EnquiryStatus) {
-    val color = statusColor(status)
-    Surface(shape = MaterialTheme.shapes.small, color = color.copy(alpha = 0.12f)) {
-        Text(
-            EnquiriesStrings.status(status).resolve(),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = if (status == EnquiryStatus.CONTACTED) MaterialTheme.colorScheme.primary else color,
-        )
+    val look = look(status)
+    StatusPill(EnquiriesStrings.status(status).resolve(), look.text, look.background)
+}
+
+/** "ACC Cement, Pipe 1 inch +2" for a list, or the one product and its quantity. */
+@Composable
+private fun itemsLine(enquiry: AdminEnquiry): String {
+    val items = EnquiryItems.items(enquiry.message)
+    if (items.size > 1) {
+        val language = LocalAppLanguage.current
+        val names = items.take(2).joinToString(", ") { it.name }
+        val more = items.size - 2
+        return if (more > 0) "$names +${Formatting.digits(more.toString(), language)}" else names
     }
+    val product = enquiry.productName ?: items.firstOrNull()?.name ?: EnquiriesStrings.noProduct.resolve()
+    val quantity = enquiry.quantity?.takeIf { it.isNotBlank() } ?: items.firstOrNull()?.quantity?.takeIf { it.isNotBlank() }
+    return if (quantity != null) "$product × $quantity" else product
 }
 
 @Composable
-private fun EnquiryRow(enquiry: AdminEnquiry, onClick: () -> Unit) {
+private fun EnquiryCard(enquiry: AdminEnquiry, onClick: () -> Unit, onCall: () -> Unit, onWhatsapp: () -> Unit) {
     val language = LocalAppLanguage.current
-    BrandCard(Modifier.fillMaxWidth(), onClick = onClick) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val look = look(enquiry.status)
+    BrandCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), onClick = onClick) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+            Box(Modifier.width(4.dp).fillMaxHeight().background(look.bar))
+            Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        enquiry.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    StatusLabel(enquiry.status)
+                }
+                Text(itemsLine(enquiry), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                EnquiryItems.note(enquiry.message)?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Text(
-                    enquiry.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (enquiry.status == EnquiryStatus.NEW) FontWeight.Bold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    "${Formatting.digits(enquiry.phone, language)} · ${whenText(enquiry.createdAt, language)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                StatusLabel(enquiry.status)
+                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onCall,
+                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                        border = BorderStroke(1.dp, AdminColors.Line),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                    ) {
+                        Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(18.dp), tint = Brand.Navy)
+                        Text(EnquiriesStrings.call.resolve(), color = Brand.Navy, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+                    }
+                    Button(
+                        onClick = onWhatsapp,
+                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = AdminColors.Green, contentColor = Color.White),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(EnquiriesStrings.whatsapp.resolve(), modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+                    }
+                }
             }
-            Text(
-                enquiry.productName ?: EnquiriesStrings.noProduct.resolve(),
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            enquiry.message?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            Text(
-                "${Formatting.digits(enquiry.phone, language)} · ${whenText(enquiry.createdAt, language)}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
+}
+
+/** The WhatsApp message: a greeting in the customer's language, then the quick reply if one was picked. */
+private fun replyText(enquiry: AdminEnquiry, quick: QuickReply?): String {
+    val start = EnquiriesStrings.whatsappReply(enquiry.language, enquiry.name, enquiry.productName)
+    return if (quick == null) start else "$start ${EnquiriesStrings.quickReplyText(quick, enquiry.language)}"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -275,73 +326,238 @@ private fun EnquiryRow(enquiry: AdminEnquiry, onClick: () -> Unit) {
 private fun EnquiryDetail(enquiry: AdminEnquiry, state: EnquiriesUiState, viewModel: EnquiriesViewModel) {
     val language = LocalAppLanguage.current
     val contact = rememberContactLauncher()
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .imePadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(enquiry.name, style = MaterialTheme.typography.titleLarge)
-                Text(Formatting.digits(enquiry.phone, language), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val items = EnquiryItems.items(enquiry.message)
+    val note = EnquiryItems.note(enquiry.message)
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize()) {
+            Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+                Row(
+                    Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = viewModel::dismiss) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = AdminUiStrings.back.resolve())
+                    }
+                    Text(
+                        EnquiriesStrings.detailTitle.resolve(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    StatusLabel(enquiry.status)
+                    Spacer(Modifier.width(12.dp))
+                }
             }
-            StatusLabel(enquiry.status)
-        }
-        ContactButtons(
-            onCall = { contact.call(enquiry.phone) },
-            onWhatsapp = {
-                contact.whatsapp(enquiry.phone, EnquiriesStrings.whatsappReply(enquiry.language, enquiry.name, enquiry.productName))
-            },
-            onEnquiry = null,
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Fact(EnquiriesStrings.product.resolve(), enquiry.productName ?: EnquiriesStrings.noProduct.resolve())
-        enquiry.quantity?.takeIf { it.isNotBlank() }?.let { Fact(EnquiriesStrings.quantity.resolve(), it) }
-        enquiry.message?.takeIf { it.isNotBlank() }?.let { Fact(EnquiriesStrings.message.resolve(), it) }
-        Fact(EnquiriesStrings.callback.resolve(), EnquiriesStrings.callback(enquiry.callbackTime).resolve())
-        Fact(EnquiriesStrings.language.resolve(), EnquiriesStrings.language(enquiry.language).resolve())
-        Fact(EnquiriesStrings.received.resolve(), whenText(enquiry.createdAt, language, withDate = true))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier
+                        .widthIn(max = 640.dp)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .imePadding()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    BrandCard(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Box(Modifier.size(52.dp).background(Brand.Navy, CircleShape), contentAlignment = Alignment.Center) {
+                                Text(
+                                    enquiry.name.trim().take(1).uppercase().ifEmpty { "?" },
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Brand.Gold,
+                                )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(enquiry.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(Formatting.digits(enquiry.phone, language), style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    whenText(enquiry.createdAt, language, withDate = true),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
 
-        Text(EnquiriesStrings.status.resolve(), style = MaterialTheme.typography.titleSmall)
-        if (state.canManage) {
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                EnquiryStatus.entries.forEachIndexed { index, status ->
-                    SegmentedButton(
-                        selected = enquiry.status == status,
-                        onClick = { viewModel.setStatus(status) },
-                        enabled = !state.saving,
-                        shape = SegmentedButtonDefaults.itemShape(index, EnquiryStatus.entries.size),
-                    ) { Text(EnquiriesStrings.status(status).resolve(), maxLines = 1) }
+                    if (state.canManage) {
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            EnquiryStatus.entries.forEachIndexed { index, status ->
+                                SegmentedButton(
+                                    selected = enquiry.status == status,
+                                    onClick = { viewModel.setStatus(status) },
+                                    enabled = !state.saving,
+                                    shape = SegmentedButtonDefaults.itemShape(index, EnquiryStatus.entries.size),
+                                ) { Text(EnquiriesStrings.status(status).resolve(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            }
+                        }
+                    }
+
+                    ItemsCard(enquiry, items)
+
+                    note?.let {
+                        Surface(shape = RoundedCornerShape(14.dp), color = AdminColors.GoldTint, contentColor = Brand.Navy, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(EnquiriesStrings.customerMessage.resolve(), style = MaterialTheme.typography.labelMedium, color = AdminColors.GoldText)
+                                Text(it, style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
+
+                    BrandCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Fact(EnquiriesStrings.callback.resolve(), EnquiriesStrings.callback(enquiry.callbackTime).resolve())
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Fact(EnquiriesStrings.language.resolve(), EnquiriesStrings.language(enquiry.language).resolve())
+                        }
+                    }
+
+                    if (state.canManage) {
+                        OutlinedTextField(
+                            value = state.noteDraft,
+                            onValueChange = viewModel::onNoteChange,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                            label = { Text(EnquiriesStrings.note.resolve()) },
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            enabled = !state.saving,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (state.noteSaved) {
+                                Text(AdminUiStrings.saved.resolve(), style = MaterialTheme.typography.labelLarge, color = AdminColors.Green)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            OutlinedButton(onClick = viewModel::saveNote, enabled = state.noteChanged && !state.saving) {
+                                Text(if (state.saving) AdminUiStrings.saving.resolve() else EnquiriesStrings.saveNote.resolve())
+                            }
+                        }
+                    } else {
+                        enquiry.internalNote?.let { Fact(EnquiriesStrings.note.resolve(), it) }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(EnquiriesStrings.quickReplies.resolve(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            QuickReply.entries.forEach { quick ->
+                                AdminChip(EnquiriesStrings.quickReplyLabel(quick).resolve(), selected = false, onClick = {
+                                    contact.whatsapp(enquiry.phone, replyText(enquiry, quick))
+                                })
+                            }
+                        }
+                    }
+
+                    state.actionError?.let { AdminErrorCard(it, detail = state.actionDetail) }
                 }
             }
-            OutlinedTextField(
-                value = state.noteDraft,
-                onValueChange = viewModel::onNoteChange,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
-                label = { Text(EnquiriesStrings.note.resolve()) },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                enabled = !state.saving,
+            DetailActions(
+                enquiry = enquiry,
+                canManage = state.canManage,
+                saving = state.saving,
+                onCall = { contact.call(enquiry.phone) },
+                onWhatsapp = { contact.whatsapp(enquiry.phone, replyText(enquiry, null)) },
+                onStatus = viewModel::setStatus,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (state.noteSaved) {
-                    Text(AdminUiStrings.saved.resolve(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                }
-                Spacer(Modifier.weight(1f))
-                Button(onClick = viewModel::saveNote, enabled = state.noteChanged && !state.saving) {
-                    Text(if (state.saving) AdminUiStrings.saving.resolve() else EnquiriesStrings.saveNote.resolve())
+        }
+    }
+}
+
+@Composable
+private fun ItemsCard(enquiry: AdminEnquiry, items: List<EnquiryItem>) {
+    val language = LocalAppLanguage.current
+    val rows = items.ifEmpty {
+        listOf(EnquiryItem(enquiry.productName ?: EnquiriesStrings.noProduct.resolve(), enquiry.quantity.orEmpty()))
+    }
+    BrandCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                EnquiriesStrings.itemsTitle(Formatting.digits(rows.size.toString(), language)).resolve(),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            rows.forEachIndexed { index, item ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val art = enquiry.productId?.takeIf { rows.size == 1 }?.let { ArtKind.forProduct(it, null) }
+                        ?: ArtKind.forProduct(item.name.lowercase(), null)
+                    ArtTile(art, Modifier.size(44.dp), artSize = 32.dp, corner = 10.dp)
+                    Text(
+                        item.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (item.quantity.isNotBlank()) {
+                        Text(
+                            "× ${Formatting.digits(item.quantity, language)}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Brand.Navy,
+                        )
+                    }
                 }
             }
-        } else {
-            StatusLabel(enquiry.status)
-            enquiry.internalNote?.let { Fact(EnquiriesStrings.note.resolve(), it) }
         }
-        state.actionError?.let { AdminErrorCard(it, detail = state.actionDetail) }
+    }
+}
+
+@Composable
+private fun DetailActions(
+    enquiry: AdminEnquiry,
+    canManage: Boolean,
+    saving: Boolean,
+    onCall: () -> Unit,
+    onWhatsapp: () -> Unit,
+    onStatus: (EnquiryStatus) -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedIconButton(
+                onClick = onCall,
+                modifier = Modifier.size(52.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, AdminColors.Line),
+            ) {
+                Icon(Icons.Outlined.Call, contentDescription = EnquiriesStrings.call.resolve(), tint = Brand.Navy)
+            }
+            Button(
+                onClick = onWhatsapp,
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = AdminColors.Green, contentColor = Color.White),
+                contentPadding = PaddingValues(horizontal = 10.dp),
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(EnquiriesStrings.whatsappAnswer.resolve(), modifier = Modifier.padding(start = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            val next = when (enquiry.status) {
+                EnquiryStatus.NEW -> EnquiryStatus.CONTACTED
+                EnquiryStatus.CONTACTED -> EnquiryStatus.CLOSED
+                EnquiryStatus.CLOSED -> null
+            }
+            if (canManage && next != null) {
+                Button(
+                    onClick = { onStatus(next) },
+                    enabled = !saving,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                ) {
+                    Text(
+                        (if (next == EnquiryStatus.CONTACTED) EnquiriesStrings.markAnswered else EnquiriesStrings.markClosed).resolve(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 

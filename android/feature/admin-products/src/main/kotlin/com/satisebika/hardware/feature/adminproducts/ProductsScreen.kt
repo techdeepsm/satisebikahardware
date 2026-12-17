@@ -1,6 +1,17 @@
 package com.satisebika.hardware.feature.adminproducts
 
 import android.widget.Toast
+import com.satisebika.hardware.core.ui.art
+import com.satisebika.hardware.core.ui.AdminSearchBox
+import com.satisebika.hardware.core.ui.AdminHero
+import com.satisebika.hardware.core.ui.AdminColors
+import com.satisebika.hardware.core.ui.AdminChipRow
+import com.satisebika.hardware.core.ui.AdminChip
+import com.satisebika.hardware.core.model.StockStatus
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,27 +24,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -47,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -62,12 +66,9 @@ import com.satisebika.hardware.core.localisation.resolve
 import com.satisebika.hardware.core.model.ContentStatus
 import com.satisebika.hardware.core.model.Product
 import com.satisebika.hardware.core.ui.AdminErrorCard
-import com.satisebika.hardware.core.ui.AdminHeader
 import com.satisebika.hardware.core.ui.AdminLoading
-import com.satisebika.hardware.core.ui.AdminUiStrings
 import com.satisebika.hardware.core.ui.AdminWidth
 import com.satisebika.hardware.core.ui.ProductImage
-import com.satisebika.hardware.core.ui.StockTag
 import com.satisebika.hardware.core.ui.formatPrice
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,96 +99,96 @@ internal fun ProductsScreen(
         viewModel.noticeShown()
     }
 
-    AdminWidth {
-        PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item {
-                    AdminHeader(
-                        title = ProductsStrings.title.resolve(),
-                        subtitle = if (state.loading) null else ProductsStrings.count(Formatting.digits(state.shown.size.toString(), language)).resolve(),
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = state.query,
-                        onValueChange = viewModel::onQuery,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (state.query.isNotEmpty()) {
-                                IconButton(onClick = { viewModel.onQuery("") }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = AdminUiStrings.cancel.resolve())
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        AdminHero(
+            title = ProductsStrings.titleCount(Formatting.digits(state.activeCount.toString(), language)).resolve(),
+            subtitle = if (state.loading) null else ProductsStrings.heroLine(
+                Formatting.digits((state.activeCount - state.needStockCount).toString(), language),
+                Formatting.digits(state.needStockCount.toString(), language),
+            ).resolve(),
+        ) {
+            AdminSearchBox(state.query, viewModel::onQuery, ProductsStrings.searchHint.resolve(), Modifier.padding(top = 12.dp))
+        }
+        AdminWidth(Modifier.weight(1f)) {
+            PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    item {
+                        AdminChipRow {
+                            AdminChip(
+                                ProductsStrings.allStock.resolve(),
+                                selected = state.category == null && !state.showArchived,
+                                onClick = { viewModel.onShowArchived(false); viewModel.onCategory(null) },
+                                count = if (state.showArchived) null else state.searchedCount,
+                            )
+                            val counts = state.categoryCounts
+                            state.categories.values
+                                .filter { (counts[it.id] ?: 0) > 0 || it.id == state.category }
+                                .sortedBy { it.sortOrder }
+                                .forEach { category ->
+                                    AdminChip(
+                                        category.name.resolve(),
+                                        selected = state.category == category.id,
+                                        onClick = { viewModel.onCategory(category.id) },
+                                        count = counts[category.id] ?: 0,
+                                    )
                                 }
-                            }
-                        },
-                        placeholder = { Text(ProductsStrings.searchHint.resolve()) },
-                        label = { Text(AdminUiStrings.search.resolve()) },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    )
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = !state.showArchived,
-                            onClick = { viewModel.onShowArchived(false) },
-                            label = { Text(ProductsStrings.active.resolve()) },
-                        )
-                        FilterChip(
-                            selected = state.showArchived,
-                            onClick = { viewModel.onShowArchived(true) },
-                            label = {
-                                val count = state.archivedCount
-                                Text(
-                                    if (count > 0) "${ProductsStrings.archived.resolve()} (${Formatting.digits(count.toString(), language)})"
-                                    else ProductsStrings.archived.resolve(),
+                            if (state.archivedCount > 0 || state.showArchived) {
+                                AdminChip(
+                                    ProductsStrings.archived.resolve(),
+                                    selected = state.showArchived,
+                                    onClick = { viewModel.onShowArchived(!state.showArchived) },
+                                    count = state.archivedCount,
                                 )
-                            },
-                        )
+                            }
+                        }
                     }
-                }
-                state.error?.let { error -> item { AdminErrorCard(error, onRetry = viewModel::refresh) } }
-                state.actionError?.let { error -> item { AdminErrorCard(error, detail = state.actionDetail) } }
-                when {
-                    state.loading -> item { AdminLoading() }
-                    state.shown.isEmpty() && state.error == null -> item {
-                        BrandCard(Modifier.fillMaxWidth()) {
-                            EmptyState(
-                                when {
-                                    state.query.isNotBlank() -> ProductsStrings.emptyFiltered.resolve()
-                                    state.showArchived -> ProductsStrings.emptyArchived.resolve()
-                                    else -> ProductsStrings.empty.resolve()
-                                },
+                    state.error?.let { error ->
+                        item { AdminErrorCard(error, Modifier.padding(horizontal = 16.dp), onRetry = viewModel::refresh) }
+                    }
+                    state.actionError?.let { error ->
+                        item { AdminErrorCard(error, Modifier.padding(horizontal = 16.dp), detail = state.actionDetail) }
+                    }
+                    when {
+                        state.loading -> item { AdminLoading() }
+                        state.shown.isEmpty() && state.error == null -> item {
+                            BrandCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                                EmptyState(
+                                    when {
+                                        state.query.isNotBlank() -> ProductsStrings.emptyFiltered.resolve()
+                                        state.showArchived -> ProductsStrings.emptyArchived.resolve()
+                                        else -> ProductsStrings.empty.resolve()
+                                    },
+                                )
+                            }
+                        }
+                        else -> items(state.shown, key = { it.id }) { product ->
+                            ProductRow(
+                                product = product,
+                                categoryName = state.categories[product.categoryId]?.name?.resolve(),
+                                busy = state.busyId == product.id,
+                                canEdit = state.canEdit,
+                                canArchive = state.canArchive,
+                                onEdit = { onEdit(product.id) },
+                                onDuplicate = { onDuplicate(product.id) },
+                                onArchive = { viewModel.setArchived(product.id, product.status == ContentStatus.ACTIVE) },
                             )
                         }
                     }
-                    else -> items(state.shown, key = { it.id }) { product ->
-                        ProductRow(
-                            product = product,
-                            categoryName = state.categories[product.categoryId]?.name?.resolve(),
-                            busy = state.busyId == product.id,
-                            canEdit = state.canEdit,
-                            canArchive = state.canArchive,
-                            onEdit = { onEdit(product.id) },
-                            onDuplicate = { onDuplicate(product.id) },
-                            onArchive = { viewModel.setArchived(product.id, product.status == ContentStatus.ACTIVE) },
-                        )
-                    }
                 }
-            }
-            if (state.canEdit) {
-                ExtendedFloatingActionButton(
-                    onClick = onNew,
-                    icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
-                    text = { Text(ProductsStrings.add.resolve()) },
-                    containerColor = Brand.Orange,
-                    contentColor = Color.White,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                )
+                if (state.canEdit) {
+                    ExtendedFloatingActionButton(
+                        onClick = onNew,
+                        icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                        text = { Text(ProductsStrings.add.resolve()) },
+                        containerColor = Brand.Orange,
+                        contentColor = Color.White,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                    )
+                }
             }
         }
     }
@@ -205,11 +206,38 @@ private fun ProductRow(
     onArchive: () -> Unit,
 ) {
     val language = LocalAppLanguage.current
-    BrandCard(Modifier.fillMaxWidth(), onClick = if (canEdit) onEdit else null) {
+    val stockColor = when (product.stock) {
+        StockStatus.IN_STOCK -> AdminColors.Green
+        StockStatus.LOW -> AdminColors.OrangeText
+        StockStatus.OUT_OF_STOCK -> AdminColors.Red
+    }
+    BrandCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), onClick = if (canEdit) onEdit else null) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProductImage(product.imageUrls.firstOrNull(), Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)), iconSize = 24.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(product.name.resolve(), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            ProductImage(
+                product.imageUrls.firstOrNull(),
+                Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                iconSize = 36.dp,
+                art = product.art,
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        product.name.resolve(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (product.featured) {
+                        Icon(
+                            Icons.Filled.Star,
+                            contentDescription = ProductsStrings.featured.resolve(),
+                            tint = Brand.Gold,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
                 Text(
                     listOfNotNull(categoryName ?: ProductsStrings.noCategory.resolve(), product.brand).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
@@ -217,9 +245,14 @@ private fun ProductRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StockTag(product.stock)
-                    if (product.featured) Pill(ProductsStrings.featured.resolve(), Brand.Orange)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).background(stockColor, CircleShape))
+                    Text(
+                        ProductsStrings.stockLine(product.stock).resolve(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = stockColor,
+                    )
                     product.price?.let {
                         Text(
                             if (product.showPrice) formatPrice(it, language) else "${formatPrice(it, language)} (${ProductsStrings.priceHidden.resolve()})",
@@ -274,12 +307,5 @@ private fun RowMenu(
                 )
             }
         }
-    }
-}
-
-@Composable
-internal fun Pill(text: String, color: Color) {
-    Surface(shape = MaterialTheme.shapes.small, color = color.copy(alpha = 0.14f)) {
-        Text(text, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }

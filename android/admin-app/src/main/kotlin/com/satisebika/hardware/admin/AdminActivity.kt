@@ -27,6 +27,7 @@ class AdminActivity : ComponentActivity() {
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val tabs by viewModel.tabs.collectAsStateWithLifecycle()
             val ready = state as? AdminMainUiState.Ready ?: return@setContent
             val dark = when (ready.preferences.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -37,8 +38,7 @@ class AdminActivity : ComponentActivity() {
                 SatisebikaTheme(darkTheme = dark, storeTheme = ready.storeTheme) {
                     AdminShell(
                         entries = ready.entries,
-                        language = ready.preferences.language,
-                        onToggleLanguage = viewModel::toggleLanguage,
+                        tabsState = tabs,
                         onExit = ::finish,
                     )
                 }
@@ -49,5 +49,10 @@ class AdminActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         viewModel.onForeground()
+    }
+
+    override fun onStop() {
+        viewModel.onBackground()
+        super.onStop()
     }
 }
