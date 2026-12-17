@@ -9,7 +9,7 @@ object Routes {
     const val STORE_INFO = "store"
     const val ENQUIRY = "enquiry"
 
-    /** Admin sign-in, then the admin home. Reached by long-pressing the logo on Store info. */
+    /** Admin sign-in, then the admin home. The start screen of the separate admin app. */
     const val ADMIN = "admin"
 
     /** Admin module start routes other admin screens may link to (the dashboard opens the inbox). */

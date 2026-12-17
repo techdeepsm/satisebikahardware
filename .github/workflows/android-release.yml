@@ -1,7 +1,7 @@
 name: Android release
 
 # Push a tag like v1.2.0, or press "Run workflow" in the Actions tab and type a
-# version like 1.2.0, to build a signed AAB and APK.
+# version like 1.2.0, to build the signed shop app and admin app (AAB and APK each).
 # versionName comes from the tag or the typed version, versionCode from the run number.
 on:
   push:
@@ -87,10 +87,13 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/release/*.apk
+            android/admin-app/build/outputs/bundle/release/*.aab
+            android/admin-app/build/outputs/apk/release/*.apk
 
       - name: Attach to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes \
-            app/build/outputs/bundle/release/*.aab app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab app/build/outputs/apk/release/*.apk \
+            admin-app/build/outputs/bundle/release/*.aab admin-app/build/outputs/apk/release/*.apk

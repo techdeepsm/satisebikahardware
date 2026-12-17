@@ -22,7 +22,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Admin's way in. It has no tab or button: the owner long-presses the logo on Store info.
+ * Admin's way in: the start screen of the separate admin app (admin-app).
  * It also registers every admin module's screens, so admin modules plug in through the
  * registry like customer features do. It can't be switched off by a flag, so a wrong flag
  * can never lock the owner out.

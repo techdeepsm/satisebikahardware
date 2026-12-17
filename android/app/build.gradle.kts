@@ -72,12 +72,16 @@ android {
 
 dependencies {
     listOf(
-        ":core:common", ":core:model", ":core:domain", ":core:data", ":core:auth", ":core:admindata", ":core:analytics",
+        ":core:common", ":core:model", ":core:domain", ":core:data", ":core:analytics",
         ":core:designsystem", ":core:localisation", ":core:featureapi",
     ).forEach { implementation(project(it)) }
 
     // Every module under feature/ is included automatically, so a new feature needs no edit here.
-    rootProject.childProjects["feature"]?.childProjects?.values?.forEach { implementation(project(it.path)) }
+    // Admin modules (folders starting with "admin") go into the separate admin app instead, and
+    // feature/template is only an example to copy, so neither app includes it.
+    rootProject.childProjects["feature"]?.childProjects?.values
+        ?.filter { !it.name.startsWith("admin") && it.name != "template" }
+        ?.forEach { implementation(project(it.path)) }
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

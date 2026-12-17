@@ -62,7 +62,7 @@ Admins sign in with an email and password kept by Supabase Auth. The first Owner
    select id, email, 'Owner', 'owner' from auth.users where email = 'owner@example.com';
    ```
 
-3. In the app, open the Shop tab, long-press the shop logo, and sign in.
+3. Open the separate **Satisebika Admin** app (`admin-app-release.apk` on each release) and sign in.
 
 Recommended: in **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**. Accounts that sign themselves up get no admin access anyway, but there is no reason to allow them. Staff accounts are added from the admin panel's Staff screen (phase e).
 
