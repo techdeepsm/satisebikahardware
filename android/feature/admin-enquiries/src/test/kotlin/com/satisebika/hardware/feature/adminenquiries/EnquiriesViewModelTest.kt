@@ -73,14 +73,39 @@ class EnquiriesViewModelTest {
     }
 
     @Test
-    fun `status and period filters ask the server again`() {
+    fun `the period asks the server again, the status narrows on the phone`() {
         val vm = viewModel()
+        val requests = repository.filters.size
         vm.onStatusFilter(EnquiryStatus.NEW)
-        vm.onPeriod(EnquiryPeriod.TODAY)
-
+        assertEquals(requests, repository.filters.size)
         assertEquals(listOf("01"), vm.state.value.shown.map { it.id })
-        assertEquals(EnquiryStatus.NEW, repository.filters.last().status)
+
+        vm.onPeriod(EnquiryPeriod.TODAY)
+        assertEquals(listOf("01"), vm.state.value.shown.map { it.id })
+        assertNull(repository.filters.last().status)
         assertEquals(EnquiryPeriod.TODAY, repository.filters.last().period)
+    }
+
+    @Test
+    fun `status chips count every status, with the search applied`() {
+        val vm = viewModel()
+        val counts = vm.state.value.counts
+        assertEquals(3, vm.state.value.matching)
+        assertEquals(vm.state.value.all.count { it.status == EnquiryStatus.NEW }, counts[EnquiryStatus.NEW] ?: 0)
+        vm.onQuery("bapi")
+        assertEquals(1, vm.state.value.matching)
+    }
+
+    @Test
+    fun `a list enquiry splits into its items and the customer's note`() {
+        val message = "Please send by Friday\n\n• ACC Cement × 10 bag\n• Pipe 1 inch × 4"
+        assertEquals(
+            listOf(EnquiryItem("ACC Cement", "10 bag"), EnquiryItem("Pipe 1 inch", "4")),
+            EnquiryItems.items(message),
+        )
+        assertEquals("Please send by Friday", EnquiryItems.note(message))
+        assertNull(EnquiryItems.note("• Tap × 1"))
+        assertTrue(EnquiryItems.items("Just a question").isEmpty())
     }
 
     @Test

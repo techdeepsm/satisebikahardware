@@ -10,8 +10,11 @@ import com.satisebika.hardware.core.model.AdminResult
 import com.satisebika.hardware.core.model.AppLanguage
 import com.satisebika.hardware.core.model.CallbackTime
 import com.satisebika.hardware.core.model.DashboardStats
+import com.satisebika.hardware.core.model.DayCount
 import com.satisebika.hardware.core.model.EnquiryFilter
 import com.satisebika.hardware.core.model.EnquiryStatus
+import com.satisebika.hardware.core.model.LocalizedText
+import com.satisebika.hardware.core.model.LowStockItem
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -20,6 +23,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import java.net.URLEncoder
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -118,9 +122,24 @@ internal data class DashboardDto(
     @SerialName("products_low") val productsLow: Int = 0,
     @SerialName("products_out") val productsOut: Int = 0,
     @SerialName("top_enquired") val topEnquired: List<TopItem> = emptyList(),
+    @SerialName("enquiries_waiting") val enquiriesWaiting: Int = 0,
+    @SerialName("week_days") val weekDays: List<Day> = emptyList(),
+    @SerialName("low_stock") val lowStock: List<Low> = emptyList(),
 ) {
     @Serializable
     data class TopItem(val name: String, val count: Int)
+
+    @Serializable
+    data class Day(val day: String, val count: Int = 0)
+
+    @Serializable
+    data class Low(
+        val id: String,
+        @SerialName("category_id") val categoryId: String? = null,
+        @SerialName("name_bn") val nameBn: String = "",
+        @SerialName("name_en") val nameEn: String = "",
+        val stock: String = "low",
+    )
 }
 
 class SupabaseAdminDashboardRepository @Inject constructor(
@@ -142,6 +161,19 @@ class SupabaseAdminDashboardRepository @Inject constructor(
                         productsLow = d.productsLow,
                         productsOut = d.productsOut,
                         topEnquired = d.topEnquired.map { it.name to it.count },
+                        enquiriesWaiting = d.enquiriesWaiting,
+                        // A day the phone can't read is left out rather than failing the whole dashboard.
+                        week = d.weekDays.mapNotNull { day ->
+                            runCatching { LocalDate.parse(day.day) }.getOrNull()?.let { DayCount(it, day.count) }
+                        },
+                        lowStock = d.lowStock.map {
+                            LowStockItem(
+                                id = it.id,
+                                categoryId = it.categoryId,
+                                name = LocalizedText(bn = it.nameBn, en = it.nameEn),
+                                outOfStock = it.stock == "out_of_stock",
+                            )
+                        },
                     ),
                 )
             }

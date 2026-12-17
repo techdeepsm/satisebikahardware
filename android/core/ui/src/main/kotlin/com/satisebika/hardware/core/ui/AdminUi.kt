@@ -40,6 +40,7 @@ object AdminUiStrings {
     val saving = tr("সেভ হচ্ছে…", "Saving…")
     val saved = tr("সেভ হয়েছে", "Saved")
     val cancel = tr("বাতিল", "Cancel")
+    val back = tr("ফিরে যান", "Back")
     val refresh = tr("আবার লোড করুন", "Refresh")
     val search = tr("খুঁজুন", "Search")
 

@@ -26,6 +26,13 @@ internal object ProductsStrings {
     val featured = tr("বিশেষ", "Featured")
     val priceHidden = tr("লুকানো", "hidden")
     val noCategory = tr("ক্যাটাগরি নেই", "No category")
+    fun titleCount(n: String) = tr("পণ্য ($n)", "Products ($n)")
+    fun heroLine(inStock: String, low: String) = tr("${inStock}টি স্টকে · ${low}টি কম", "$inStock in stock · $low running low")
+    fun stockLine(stock: StockStatus): LocalizedText = when (stock) {
+        StockStatus.IN_STOCK -> tr("স্টকে আছে", "In stock")
+        StockStatus.LOW -> tr("স্টক কম", "Running low")
+        StockStatus.OUT_OF_STOCK -> tr("স্টক নেই", "Out of stock")
+    }
     fun count(n: String) = tr("$n টি পণ্য", "$n products")
 
     // Editor

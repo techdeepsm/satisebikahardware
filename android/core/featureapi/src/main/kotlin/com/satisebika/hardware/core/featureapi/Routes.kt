@@ -27,6 +27,11 @@ object Routes {
     const val ADMIN_STAFF = "admin/staff"
     const val ADMIN_ROLES = "admin/roles"
     const val ADMIN_ACTIVITY = "admin/activity"
+    const val ADMIN_MORE = "admin/more"
+
+    /** The admin app's bottom tabs. Opening one of these keeps one copy of each tab on the back stack. */
+    val ADMIN_TABS = setOf(ADMIN, ADMIN_ENQUIRIES, ADMIN_PRODUCTS, ADMIN_MORE)
+
     const val ARG_PRODUCT_ID = "productId"
 
     /** The enquiry form, about [productId] when there is one. */

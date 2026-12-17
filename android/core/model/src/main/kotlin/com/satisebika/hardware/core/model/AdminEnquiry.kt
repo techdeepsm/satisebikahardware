@@ -1,6 +1,7 @@
 package com.satisebika.hardware.core.model
 
 import java.time.Instant
+import java.time.LocalDate
 
 /** Where an enquiry stands with the shop: New → Contacted → Closed. Stored by [id]. */
 enum class EnquiryStatus(val id: String) {
@@ -55,4 +56,19 @@ data class DashboardStats(
     val productsOut: Int,
     /** Products asked about most in the last 30 days, most first. */
     val topEnquired: List<Pair<String, Int>>,
+    /** New enquiries nobody has answered for over three hours. */
+    val enquiriesWaiting: Int = 0,
+    /** Enquiries on each of the last seven days in the shop's time zone, oldest first, ending today. */
+    val week: List<DayCount> = emptyList(),
+    /** Up to five active products that are low or out of stock, out of stock first. */
+    val lowStock: List<LowStockItem> = emptyList(),
+)
+
+data class DayCount(val date: LocalDate, val count: Int)
+
+data class LowStockItem(
+    val id: String,
+    val categoryId: String?,
+    val name: LocalizedText,
+    val outOfStock: Boolean,
 )

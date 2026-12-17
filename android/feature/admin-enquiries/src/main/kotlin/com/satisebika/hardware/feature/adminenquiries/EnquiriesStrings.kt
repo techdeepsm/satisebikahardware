@@ -28,6 +28,32 @@ internal object EnquiriesStrings {
     val saveNote = tr("নোট সেভ করুন", "Save note")
     val noProduct = tr("সাধারণ জিজ্ঞাসা", "General enquiry")
     val close = tr("বন্ধ করুন", "Close")
+    fun newCount(count: String) = tr("আজ ${count}টি নতুন", "$count new")
+    val call = tr("ফোন", "Call")
+    val whatsapp = tr("হোয়াটসঅ্যাপ", "WhatsApp")
+    val whatsappAnswer = tr("হোয়াটসঅ্যাপে উত্তর", "Reply on WhatsApp")
+    val markAnswered = tr("উত্তর দেওয়া হয়েছে", "Mark answered")
+    val markClosed = tr("বন্ধ করুন", "Close it")
+    val detailTitle = tr("জিজ্ঞাসার বিবরণ", "Enquiry")
+    val customerMessage = tr("গ্রাহকের বার্তা", "Customer's message")
+    val quickReplies = tr("দ্রুত উত্তর (হোয়াটসঅ্যাপে যাবে)", "Quick replies (opens WhatsApp)")
+    fun itemsTitle(count: String) = tr("জিনিস ($count)", "Items ($count)")
+
+    fun quickReplyLabel(reply: QuickReply): LocalizedText = when (reply) {
+        QuickReply.PRICE -> tr("দাম জানাচ্ছি", "Sharing the price")
+        QuickReply.IN_STOCK -> tr("স্টকে আছে", "In stock")
+        QuickReply.VISIT -> tr("দোকানে আসুন", "Visit the shop")
+        QuickReply.DELIVERY -> tr("ডেলিভারি সম্ভব", "We can deliver")
+    }
+
+    /** The quick reply's sentence, in the customer's language. */
+    fun quickReplyText(reply: QuickReply, language: AppLanguage): String = when (reply) {
+        QuickReply.PRICE -> tr("দাম জানাচ্ছি:", "Here is the price:")
+        QuickReply.IN_STOCK -> tr("জিনিসটি এখন স্টকে আছে।", "It is in stock now.")
+        QuickReply.VISIT -> tr("দোকানে চলে আসুন, আমরা তৈরি রাখব।", "Please come to the shop, we will keep it ready.")
+        QuickReply.DELIVERY -> tr("আমরা বাড়িতে ডেলিভারি দিতে পারি।", "We can deliver it to your home.")
+    }.get(language)
+
     fun count(shown: String) = tr("$shown টি জিজ্ঞাসা", "$shown enquiries")
 
     fun status(status: EnquiryStatus): LocalizedText = when (status) {
@@ -75,3 +101,6 @@ internal object EnquiriesStrings {
         }
     }
 }
+
+/** Ready sentences the owner can send on WhatsApp in one tap. */
+enum class QuickReply { PRICE, IN_STOCK, VISIT, DELIVERY }

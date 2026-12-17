@@ -35,6 +35,7 @@ class AdminEntryFeature @Inject constructor(
 
     override fun NavGraphBuilder.register(navigator: AppNavigator) {
         composable(Routes.ADMIN) { AdminEntryScreen(navigator) }
+        composable(Routes.ADMIN_MORE) { AdminMoreScreen(navigator) }
         adminFeatures.sortedBy { it.order }.forEach { feature -> with(feature) { register(navigator) } }
     }
 }

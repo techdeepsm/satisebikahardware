@@ -1,5 +1,17 @@
 package com.satisebika.hardware.feature.admin
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.satisebika.hardware.core.designsystem.component.BrandLogo
+import com.satisebika.hardware.core.localisation.LocalAppLanguage
+import com.satisebika.hardware.core.model.AppLanguage
+import com.satisebika.hardware.core.ui.AdminColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +28,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Visibility
@@ -28,7 +37,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,59 +56,113 @@ import com.satisebika.hardware.core.designsystem.Brand
 import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.designsystem.component.EmptyState
 import com.satisebika.hardware.core.designsystem.component.IconBadge
-import com.satisebika.hardware.core.designsystem.component.SectionTitle
-import com.satisebika.hardware.core.featureapi.AdminFeature
 import com.satisebika.hardware.core.featureapi.AppNavigator
 import com.satisebika.hardware.core.featureapi.Routes
 import com.satisebika.hardware.core.localisation.resolve
-import com.satisebika.hardware.core.model.AdminAccount
 import com.satisebika.hardware.core.model.CreateLoginResult
 
-/** The admin route: sign-in when signed out, the admin home when signed in. */
+/** The admin route: sign-in when signed out, the dashboard when signed in. */
 @Composable
-internal fun AdminEntryScreen(navigator: AppNavigator, viewModel: AdminViewModel = hiltViewModel()) {
+internal fun AdminEntryScreen(
+    navigator: AppNavigator,
+    viewModel: AdminViewModel = hiltViewModel(),
+    language: AdminLanguageViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
     val createForm by viewModel.createForm.collectAsStateWithLifecycle()
+    val current = LocalAppLanguage.current
     LaunchedEffect(Unit) { viewModel.recheck() }
 
-    AdminPage {
-        when (val current = state) {
-            AdminUiState.Restoring -> Loading()
-            AdminUiState.SignedOut -> {
-                val creating = createForm
-                if (creating != null) {
-                    CreateLoginContent(
-                        form = creating,
-                        onEmail = viewModel::onCreateEmail,
-                        onPassword = viewModel::onCreatePassword,
-                        onRepeat = viewModel::onCreateRepeat,
-                        onTogglePassword = viewModel::onToggleCreatePassword,
-                        onSubmit = viewModel::createLogin,
-                        onClose = viewModel::closeCreateLogin,
-                    )
-                } else {
-                    SignInContent(
-                        form = form,
-                        onEmail = viewModel::onEmailChange,
-                        onPassword = viewModel::onPasswordChange,
-                        onTogglePassword = viewModel::onTogglePassword,
-                        onSubmit = viewModel::signIn,
-                        onCreateLogin = viewModel::openCreateLogin,
-                        onBack = navigator::back,
-                    )
-                }
+    when (val session = state) {
+        AdminUiState.Restoring -> SignInPage(onToggleLanguage = { language.toggle(current) }) { Loading() }
+        AdminUiState.SignedOut -> SignInPage(onToggleLanguage = { language.toggle(current) }) {
+            val creating = createForm
+            if (creating != null) {
+                CreateLoginContent(
+                    form = creating,
+                    onEmail = viewModel::onCreateEmail,
+                    onPassword = viewModel::onCreatePassword,
+                    onRepeat = viewModel::onCreateRepeat,
+                    onTogglePassword = viewModel::onToggleCreatePassword,
+                    onSubmit = viewModel::createLogin,
+                    onClose = viewModel::closeCreateLogin,
+                )
+            } else {
+                SignInContent(
+                    form = form,
+                    onEmail = viewModel::onEmailChange,
+                    onPassword = viewModel::onPasswordChange,
+                    onTogglePassword = viewModel::onTogglePassword,
+                    onSubmit = viewModel::signIn,
+                    onCreateLogin = viewModel::openCreateLogin,
+                )
             }
-            is AdminUiState.SignedIn -> AdminHomeContent(
-                account = current.account,
-                tools = current.tools,
-                dashboard = dashboard,
-                onOpen = { navigator.navigate(it.route) },
-                onOpenRoute = navigator::navigate,
-                onRetryDashboard = viewModel::refreshDashboard,
-                onSignOut = viewModel::signOut,
+        }
+        is AdminUiState.SignedIn -> DashboardContent(
+            account = session.account,
+            tools = session.tools,
+            dashboard = dashboard,
+            onOpenRoute = navigator::navigate,
+            onRetry = viewModel::refreshDashboard,
+            onToggleLanguage = { language.toggle(current) },
+        )
+    }
+}
+
+/** Sign-in and new-staff forms: a navy band with the logo, and the form card over its edge. */
+@Composable
+private fun SignInPage(onToggleLanguage: () -> Unit, content: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .imePadding(),
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Brand.Navy)
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 64.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { LanguageButton(onToggleLanguage) }
+            BrandLogo(size = 64.dp, background = Brand.Gold, roof = Brand.Navy, letter = Brand.Navy)
+            Text(
+                AdminStrings.appName.resolve(),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
             )
+            Text(AdminStrings.signInBody.resolve(), style = MaterialTheme.typography.bodyMedium, color = AdminColors.Muted)
+        }
+        Box(Modifier.fillMaxWidth().offset(y = (-44).dp), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp)) { content() }
+        }
+    }
+}
+
+/** "English" in Bengali, "বাংলা" in English: one tap switches the whole admin app. */
+@Composable
+internal fun LanguageButton(onClick: () -> Unit) {
+    val language = LocalAppLanguage.current
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = AdminColors.NavyRaised,
+        contentColor = Color.White,
+        modifier = Modifier.heightIn(min = 40.dp),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Icons.Outlined.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(if (language == AppLanguage.BN) "English" else "বাংলা", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -135,7 +197,6 @@ private fun SignInContent(
     onTogglePassword: () -> Unit,
     onSubmit: () -> Unit,
     onCreateLogin: () -> Unit,
-    onBack: () -> Unit,
 ) {
     BrandCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -204,9 +265,6 @@ private fun SignInContent(
             }
             TextButton(onClick = onCreateLogin, enabled = !form.submitting, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(AdminStrings.newStaffLink.resolve())
-            }
-            TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(AdminStrings.backToShop.resolve())
             }
         }
     }
@@ -324,73 +382,6 @@ private fun CreateLoginContent(
                 Text(AdminStrings.toSignIn.resolve())
             }
         }
-    }
-}
-
-@Composable
-private fun AdminHomeContent(
-    account: AdminAccount,
-    tools: List<AdminFeature>,
-    dashboard: DashboardUi,
-    onOpen: (AdminFeature) -> Unit,
-    onOpenRoute: (String) -> Unit,
-    onRetryDashboard: () -> Unit,
-    onSignOut: () -> Unit,
-) {
-    BrandCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            IconBadge(Icons.Outlined.AdminPanelSettings, tint = Brand.Gold, container = Brand.Navy, size = 48.dp, iconSize = 26.dp)
-            Column(Modifier.weight(1f)) {
-                Text(
-                    AdminStrings.signedInAs.resolve(),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(account.label, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${AdminStrings.role.resolve()}: ${account.roleName.resolve()}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-
-    DashboardSection(
-        dashboard = dashboard,
-        openRoutes = tools.mapTo(HashSet()) { it.route },
-        onOpenRoute = onOpenRoute,
-        onRetry = onRetryDashboard,
-    )
-
-    SectionTitle(AdminStrings.tools.resolve())
-    if (tools.isEmpty()) {
-        BrandCard(Modifier.fillMaxWidth()) {
-            EmptyState(AdminStrings.noToolsTitle.resolve(), AdminStrings.noToolsBody.resolve())
-        }
-    } else {
-        tools.forEach { tool ->
-            BrandCard(Modifier.fillMaxWidth(), onClick = { onOpen(tool) }) {
-                Row(
-                    Modifier.padding(16.dp).heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    IconBadge(tool.icon, tint = Brand.Orange, container = Brand.OrangeTint)
-                    Text(tool.title.resolve(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
-                }
-            }
-        }
-    }
-
-    OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(AdminStrings.signOut.resolve(), modifier = Modifier.padding(start = 8.dp))
     }
 }
 
