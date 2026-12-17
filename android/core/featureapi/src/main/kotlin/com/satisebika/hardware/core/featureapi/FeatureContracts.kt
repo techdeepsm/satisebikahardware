@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraphBuilder
 import com.satisebika.hardware.core.model.HomeSection
 import com.satisebika.hardware.core.model.LocalizedText
+import kotlinx.coroutines.flow.Flow
 
 /*
  * How features plug in. Each :feature:* module contributes implementations of these
@@ -18,14 +19,21 @@ interface AppNavigator {
     fun navigate(route: String)
     fun openProduct(productId: String)
     fun openCategory(categoryId: String)
+
+    /** Switches to a bottom-bar tab as a tap on the tab would, keeping each tab's place. */
+    fun openTab(route: String) = navigate(route)
     fun back()
 }
 
-/** A slot in the customer bottom bar. Lower [order] sits further left. */
+/**
+ * A slot in the customer bottom bar. Lower [order] sits further left. [badge] is a live count
+ * shown on the tab (the enquiry list's size); 0 hides it.
+ */
 data class BottomBarEntry(
     val label: LocalizedText,
     val icon: ImageVector,
     val order: Int,
+    val badge: Flow<Int>? = null,
 )
 
 /** A customer-facing feature: its screens and, optionally, a bottom-bar tab. */

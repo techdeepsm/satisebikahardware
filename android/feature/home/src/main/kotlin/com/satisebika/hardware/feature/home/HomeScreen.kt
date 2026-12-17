@@ -7,17 +7,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.designsystem.component.SkeletonBlock
 import com.satisebika.hardware.core.featureapi.AppNavigator
+import com.satisebika.hardware.core.featureapi.Routes
+import com.satisebika.hardware.core.localisation.resolve
 
 @Composable
 fun HomeScreen(navigator: AppNavigator, viewModel: HomeViewModel = hiltViewModel()) {
@@ -56,6 +66,27 @@ internal fun HomeContent(
                 items(state.blocks, key = { it.section.id }) { block ->
                     block.renderer.Content(block.section, navigator)
                 }
+                item(key = "footer") { HelpFooter(onWrite = { navigator.openTab(Routes.ENQUIRY) }) }
+            }
+        }
+    }
+}
+
+/** The last card on Home: an easy way to ask for something that isn't listed. */
+@Composable
+private fun HelpFooter(onWrite: () -> Unit) {
+    BrandCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(HomeStrings.footerTitle.resolve(), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    HomeStrings.footerBody.resolve(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            OutlinedButton(onClick = onWrite, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(HomeStrings.footerButton.resolve())
             }
         }
     }

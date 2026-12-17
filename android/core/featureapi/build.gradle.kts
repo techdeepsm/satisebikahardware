@@ -7,4 +7,5 @@ plugins {
 dependencies {
     api(project(":core:model"))
     api(libs.androidx.navigation.compose)
+    api(libs.kotlinx.coroutines.core)
 }

@@ -15,6 +15,7 @@ internal object StoreInfoStrings {
     val contact = tr("যোগাযোগ", "Contact")
     val address = tr("ঠিকানা", "Address")
     val showOnMap = tr("ম্যাপে দেখুন", "Show on map")
+    val directions = tr("রাস্তা", "Directions")
     val hours = tr("দোকান খোলার সময়", "Opening hours")
     val dayClosed = tr("বন্ধ", "Closed")
     val today = tr("আজ", "Today")

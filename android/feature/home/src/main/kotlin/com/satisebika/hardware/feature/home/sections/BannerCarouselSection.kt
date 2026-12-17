@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,11 +36,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.common.AppClock
+import com.satisebika.hardware.core.designsystem.ArtKind
 import com.satisebika.hardware.core.designsystem.Brand
+import com.satisebika.hardware.core.designsystem.ProductArt
 import com.satisebika.hardware.core.domain.ContentRepository
 import com.satisebika.hardware.core.featureapi.AppNavigator
 import com.satisebika.hardware.core.featureapi.HomeSectionRenderer
+import com.satisebika.hardware.core.featureapi.Routes
 import com.satisebika.hardware.core.localisation.LocalAppLanguage
+import com.satisebika.hardware.core.localisation.resolve
 import com.satisebika.hardware.core.model.Banner
 import com.satisebika.hardware.core.model.FeatureKeys
 import com.satisebika.hardware.core.model.HomeSection
@@ -45,6 +52,7 @@ import com.satisebika.hardware.core.model.HomeSectionTypes
 import com.satisebika.hardware.core.model.LinkType
 import com.satisebika.hardware.core.model.isWithinWindow
 import com.satisebika.hardware.core.ui.ProductImage
+import com.satisebika.hardware.feature.home.HomeStrings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -80,7 +88,11 @@ class BannerCarouselRenderer @Inject constructor() : HomeSectionRenderer {
     override fun Content(section: HomeSection, navigator: AppNavigator) {
         val viewModel: BannerCarouselViewModel = hiltViewModel()
         val banners by viewModel.banners.collectAsStateWithLifecycle()
-        if (banners.isEmpty()) return
+        // Until the owner adds banners, Home opens on the shop's own welcome card.
+        if (banners.isEmpty()) {
+            WelcomeHero(onBrowse = { navigator.openTab(Routes.CATALOGUE) })
+            return
+        }
         BannerCarousel(banners) { banner ->
             val id = banner.linkId ?: return@BannerCarousel
             when (banner.linkType) {
@@ -152,3 +164,46 @@ private fun BannerCarousel(banners: List<Banner>, onOpen: (Banner) -> Unit) {
 }
 
 private const val AUTO_ADVANCE_MS = 5_000L
+
+/** The navy welcome card: what the shop sells, a button to the products, and drawn stock. */
+@Composable
+private fun WelcomeHero(onBrowse: () -> Unit) {
+    Box(
+        Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(Brand.Navy, Brand.NavyLight)))
+            .heightIn(min = 168.dp),
+    ) {
+        Row(
+            Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            ProductArt(ArtKind.TANK, Modifier.size(78.dp))
+            ProductArt(ArtKind.CEMENT, Modifier.size(64.dp))
+        }
+        Column(
+            Modifier.fillMaxWidth(0.66f).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                HomeStrings.heroTitle.resolve(),
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                HomeStrings.heroBody.resolve(),
+                color = Color.White.copy(alpha = 0.8f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Button(
+                onClick = onBrowse,
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                modifier = Modifier.padding(top = 4.dp).heightIn(min = 44.dp),
+            ) {
+                Text(HomeStrings.heroButton.resolve())
+            }
+        }
+    }
+}

@@ -9,6 +9,9 @@ object Routes {
     const val STORE_INFO = "store"
     const val ENQUIRY = "enquiry"
 
+    /** The catalogue tab: categories and every product. */
+    const val CATALOGUE = "catalogue"
+
     /** Admin sign-in, then the admin home. The start screen of the separate admin app. */
     const val ADMIN = "admin"
 

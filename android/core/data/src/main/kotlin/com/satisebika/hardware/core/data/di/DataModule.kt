@@ -11,6 +11,8 @@ import com.satisebika.hardware.core.common.AppDispatchers
 import com.satisebika.hardware.core.common.ApplicationScope
 import com.satisebika.hardware.core.common.Dispatcher
 import com.satisebika.hardware.core.data.DataStoreUserPreferencesRepository
+import com.satisebika.hardware.core.data.DataStoreEnquiryListRepository
+import com.satisebika.hardware.core.domain.EnquiryListRepository
 import com.satisebika.hardware.core.data.LogAnalyticsTracker
 import androidx.room.Room
 import com.satisebika.hardware.core.data.CachedCatalogueRepository
@@ -61,6 +63,7 @@ abstract class RepositoryModule {
     @Binds abstract fun enquiries(impl: OutboxEnquiryRepository): EnquiryRepository
     @Binds abstract fun userPreferences(impl: DataStoreUserPreferencesRepository): UserPreferencesRepository
     @Binds abstract fun analytics(impl: LogAnalyticsTracker): AnalyticsTracker
+    @Binds abstract fun enquiryList(impl: DataStoreEnquiryListRepository): EnquiryListRepository
 }
 
 @Module

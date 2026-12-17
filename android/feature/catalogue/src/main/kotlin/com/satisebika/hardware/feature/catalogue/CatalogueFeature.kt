@@ -1,7 +1,7 @@
 package com.satisebika.hardware.feature.catalogue
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Category
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
@@ -27,7 +27,7 @@ internal const val ARG_PRODUCT = "productId"
 class CatalogueFeature @Inject constructor() : CustomerFeature {
     override val flagKey = FeatureKeys.CATALOGUE
     override val route = CATALOGUE_ROUTE
-    override val bottomBar = BottomBarEntry(CatalogueStrings.tab, Icons.Outlined.Inventory2, order = 10)
+    override val bottomBar = BottomBarEntry(CatalogueStrings.tab, Icons.Outlined.Category, order = 10)
 
     override fun NavGraphBuilder.register(navigator: AppNavigator) {
         composable(

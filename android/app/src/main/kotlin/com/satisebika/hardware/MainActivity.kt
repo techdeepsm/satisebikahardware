@@ -38,7 +38,12 @@ class MainActivity : ComponentActivity() {
             }
             CompositionLocalProvider(LocalAppLanguage provides ready.preferences.language) {
                 SatisebikaTheme(darkTheme = dark, storeTheme = ready.storeTheme) {
-                    AppShell(features = ready.features, bottomBar = ready.bottomBar)
+                    AppShell(
+                        features = ready.features,
+                        bottomBar = ready.bottomBar,
+                        place = ready.place,
+                        onToggleLanguage = viewModel::toggleLanguage,
+                    )
                 }
             }
         }

@@ -11,6 +11,7 @@ import com.satisebika.hardware.core.model.Product
 import com.satisebika.hardware.core.testing.FakeAppInfo
 import com.satisebika.hardware.core.testing.FakeCatalogueRepository
 import com.satisebika.hardware.core.testing.FakeCatalogueSync
+import com.satisebika.hardware.core.testing.FakeEnquiryListRepository
 import com.satisebika.hardware.core.testing.FakeFeatureFlagRepository
 import com.satisebika.hardware.core.testing.MainDispatcherRule
 import com.satisebika.hardware.core.testing.RecordingAnalyticsTracker
@@ -39,6 +40,7 @@ class CatalogueViewModelTest {
     )
     private val sync = FakeCatalogueSync()
     private val analytics = RecordingAnalyticsTracker()
+    private val list = FakeEnquiryListRepository()
 
     private fun viewModel(
         category: String? = null,
@@ -51,6 +53,7 @@ class CatalogueViewModelTest {
             featureActive = ObserveFeatureActiveUseCase(FakeFeatureFlagRepository(*flags), FakeAppInfo()),
             sync = sync,
             analytics = analytics,
+            list = list,
         )
 
     @Test
@@ -91,4 +94,14 @@ class CatalogueViewModelTest {
 
     private fun product(id: String, cat: String, bn: String, en: String) =
         Product(id = id, name = LocalizedText(bn, en), categoryId = cat, unit = LocalizedText("পিস", "piece"))
+
+    @Test
+    fun `adding a product marks it on the list and the tab opens on category cards`() = runTest {
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        assertTrue(vm.uiState.value.browsing)
+        assertEquals(1, vm.uiState.value.categoryCounts["sanitary"])
+        vm.addToList("tank")
+        assertEquals(setOf("tank"), vm.uiState.value.inList)
+    }
 }
