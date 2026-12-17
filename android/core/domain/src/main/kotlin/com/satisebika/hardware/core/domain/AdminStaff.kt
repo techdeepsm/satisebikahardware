@@ -100,6 +100,15 @@ object StaffRules {
             ),
         ),
         PermissionGroup(
+            tr("বিক্রি ও হিসাব", "Sales and money"),
+            listOf(
+                PermissionInfo(Permissions.SALES_CREATE, tr("বিল কাটা", "Make sales bills")),
+                PermissionInfo(Permissions.PURCHASES_CREATE, tr("মাল আসা লেখা", "Record stock in")),
+                PermissionInfo(Permissions.REPORTS_VIEW, tr("লাভ, কেনা দাম ও রিপোর্ট", "See profit, cost and reports")),
+                PermissionInfo(Permissions.CASH_MANAGE, tr("দিনের ক্যাশ ও খরচ", "Daily cash and expenses")),
+            ),
+        ),
+        PermissionGroup(
             tr("হোম পাতা", "Home page"),
             listOf(
                 PermissionInfo(Permissions.BANNERS_EDIT, tr("ব্যানার", "Banners")),
