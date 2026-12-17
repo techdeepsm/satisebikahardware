@@ -46,7 +46,9 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The release workflow sets versionName from the tag (`1.0.0`) and versionCode from the run number, then attaches the signed AAB and APK to a draft GitHub release.
+Or, without a terminal: open the Actions tab, pick **Android release**, press **Run workflow** on `main` and type the version, like `1.0.0`.
+
+The release workflow sets versionName from the tag or typed version (`1.0.0`) and versionCode from the run number, then attaches the signed AAB and APK to a GitHub release named `v1.0.0`. When you run it by hand, the release creates that tag on the commit it built.
 
 ## Creating the first Owner account
 
