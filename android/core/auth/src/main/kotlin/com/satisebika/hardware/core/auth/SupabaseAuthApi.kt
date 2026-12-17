@@ -65,14 +65,17 @@ internal sealed interface WhoAmIResult {
     data object ServerError : WhoAmIResult
 }
 
-/** What the server said when asked to make a new login. */
-internal enum class SignUpResult { CONFIRM_BY_EMAIL, SIGNED_UP, ALREADY_EXISTS, WEAK_PASSWORD, TOO_MANY_TRIES, SERVER_ERROR }
+/** What the staff-signup function said when asked to make a login with a join code. */
+internal enum class JoinResult { READY, ALREADY_EXISTS, NOT_INVITED, WRONG_CODE, LOCKED, WEAK_PASSWORD, TOO_MANY_TRIES, SERVER_ERROR }
+
+@Serializable
+internal data class JoinResponse(val result: String = "")
 
 /** The calls admin sign-in needs. Every call throws [IOException] when there is no connection. */
 internal interface AuthApi {
     val isConfigured: Boolean
     suspend fun signIn(email: String, password: String): TokenResult
-    suspend fun signUp(email: String, password: String): SignUpResult
+    suspend fun join(login: String, code: String, password: String): JoinResult
     suspend fun refresh(refreshToken: String): TokenResult
     suspend fun whoAmI(accessToken: String): WhoAmIResult
     suspend fun signOut(accessToken: String)
@@ -95,25 +98,34 @@ internal class SupabaseAuthApi @Inject constructor(
         tokenCall("password", json.encodeToString(PasswordGrant.serializer(), PasswordGrant(email, password)))
 
     /**
-     * Makes a login. When the project asks for email confirmation the answer has no tokens and
-     * a confirmation email is sent; the login can't be used (or become an admin) until then.
+     * Makes a staff login through the staff-signup Edge Function, which checks the join code the
+     * owner was given and makes a confirmed login that is an admin at once.
      */
-    override suspend fun signUp(email: String, password: String): SignUpResult = withContext(Dispatchers.IO) {
+    override suspend fun join(login: String, code: String, password: String): JoinResult = withContext(Dispatchers.IO) {
         val request = Request.Builder()
-            .url("$authUrl/signup")
+            .url(config.url.trimEnd('/') + "/functions/v1/staff-signup")
             .header("apikey", config.publishableKey)
-            .post(json.encodeToString(PasswordGrant.serializer(), PasswordGrant(email, password)).toRequestBody(JSON))
+            .post(json.encodeToString(JoinRequest.serializer(), JoinRequest(login, code, password)).toRequestBody(JSON))
             .build()
         http.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
+            val result = try {
+                json.decodeFromString(JoinResponse.serializer(), text).result
+            } catch (e: SerializationException) {
+                ""
+            } catch (e: IllegalArgumentException) {
+                ""
+            }
             when {
-                response.isSuccessful -> if (text.contains("\"access_token\"")) SignUpResult.SIGNED_UP else SignUpResult.CONFIRM_BY_EMAIL
-                response.code == 429 -> SignUpResult.TOO_MANY_TRIES
-                else -> when (errorCode(text)) {
-                    "user_already_exists", "email_exists" -> SignUpResult.ALREADY_EXISTS
-                    "weak_password" -> SignUpResult.WEAK_PASSWORD
-                    "over_email_send_rate_limit", "over_request_rate_limit" -> SignUpResult.TOO_MANY_TRIES
-                    else -> SignUpResult.SERVER_ERROR
+                response.code == 429 -> JoinResult.TOO_MANY_TRIES
+                else -> when (result) {
+                    "ready" -> JoinResult.READY
+                    "already_exists" -> JoinResult.ALREADY_EXISTS
+                    "not_invited", "bad_login" -> JoinResult.NOT_INVITED
+                    "wrong_code" -> JoinResult.WRONG_CODE
+                    "locked" -> JoinResult.LOCKED
+                    "weak_password" -> JoinResult.WEAK_PASSWORD
+                    else -> JoinResult.SERVER_ERROR
                 }
             }
         }
@@ -190,6 +202,9 @@ internal class SupabaseAuthApi @Inject constructor(
 
     @Serializable
     private data class PasswordGrant(val email: String, val password: String)
+
+    @Serializable
+    private data class JoinRequest(val login: String, val code: String, val password: String)
 
     @Serializable
     private data class RefreshGrant(@SerialName("refresh_token") val refreshToken: String)

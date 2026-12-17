@@ -55,9 +55,9 @@ internal class SupabaseAdminAuthRepository @Inject constructor(
         refreshAccount()
     }
 
-    override suspend fun signIn(email: String, password: String): SignInResult {
+    override suspend fun signIn(login: String, password: String): SignInResult {
         if (!api.isConfigured) return SignInResult.Failure(SignInError.NOT_CONFIGURED)
-        val cleanEmail = AdminSignInRules.cleanEmail(email)
+        val cleanEmail = AdminSignInRules.cleanEmail(login)
         return try {
             when (val result = api.signIn(cleanEmail, password)) {
                 is TokenResult.Ok -> finishSignIn(result.tokens)
@@ -72,16 +72,18 @@ internal class SupabaseAdminAuthRepository @Inject constructor(
         }
     }
 
-    override suspend fun createLogin(email: String, password: String): CreateLoginResult {
+    override suspend fun createLogin(login: String, code: String, password: String): CreateLoginResult {
         if (!api.isConfigured) return CreateLoginResult.NOT_CONFIGURED
         return try {
-            when (api.signUp(AdminSignInRules.cleanEmail(email), password)) {
-                SignUpResult.CONFIRM_BY_EMAIL -> CreateLoginResult.CHECK_EMAIL
-                SignUpResult.SIGNED_UP -> CreateLoginResult.READY
-                SignUpResult.ALREADY_EXISTS -> CreateLoginResult.ALREADY_EXISTS
-                SignUpResult.WEAK_PASSWORD -> CreateLoginResult.WEAK_PASSWORD
-                SignUpResult.TOO_MANY_TRIES -> CreateLoginResult.TOO_MANY_TRIES
-                SignUpResult.SERVER_ERROR -> CreateLoginResult.SERVER
+            when (api.join(login.trim(), AdminSignInRules.cleanCode(code), password)) {
+                JoinResult.READY -> CreateLoginResult.READY
+                JoinResult.ALREADY_EXISTS -> CreateLoginResult.ALREADY_EXISTS
+                JoinResult.NOT_INVITED -> CreateLoginResult.NOT_INVITED
+                JoinResult.WRONG_CODE -> CreateLoginResult.WRONG_CODE
+                JoinResult.LOCKED -> CreateLoginResult.CODE_LOCKED
+                JoinResult.WEAK_PASSWORD -> CreateLoginResult.WEAK_PASSWORD
+                JoinResult.TOO_MANY_TRIES -> CreateLoginResult.TOO_MANY_TRIES
+                JoinResult.SERVER_ERROR -> CreateLoginResult.SERVER
             }
         } catch (e: IOException) {
             CreateLoginResult.OFFLINE

@@ -10,16 +10,24 @@ data class StaffMember(
     val roleId: String,
     val active: Boolean,
 ) {
-    val label: String get() = displayName.ifBlank { email }
+    /** The login as people know it: the mobile number, the username, or the email. */
+    val login: String get() = displayLogin(email)
+    val label: String get() = displayName.ifBlank { login }
 }
 
-/** An email the owner added before that person had a confirmed login. */
+/**
+ * Someone the owner added before they had a login. [joinCode] is set for a mobile number or
+ * username: the owner gives it to them to make their login.
+ */
 data class StaffInvite(
     val email: String,
     val displayName: String,
     val roleId: String,
     val createdAt: Instant,
-)
+    val joinCode: String? = null,
+) {
+    val login: String get() = displayLogin(email)
+}
 
 /** Staff and waiting invites, read together for the Staff screen. */
 data class StaffDirectory(
@@ -93,14 +101,20 @@ data class AuditEntry(
 
 /** What making a new staff login did. */
 enum class CreateLoginResult {
-    /** The login exists; a confirmation email is on its way. */
-    CHECK_EMAIL,
-
-    /** The login exists and needs no email confirmation, so it can sign in now. */
+    /** The login exists and is already an admin, so it can sign in now. */
     READY,
 
-    /** That email already has a login. */
+    /** That mobile number or username already has a login. */
     ALREADY_EXISTS,
+
+    /** The owner hasn't added this mobile number or username under Staff. */
+    NOT_INVITED,
+
+    /** The join code doesn't match. */
+    WRONG_CODE,
+
+    /** Too many wrong codes; the owner has to add the person again for a new code. */
+    CODE_LOCKED,
 
     /** The server wants a longer or stronger password. */
     WEAK_PASSWORD,

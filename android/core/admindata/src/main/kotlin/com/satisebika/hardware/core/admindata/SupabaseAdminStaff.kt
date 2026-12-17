@@ -53,6 +53,12 @@ internal data class StaffInviteDto(
 }
 
 @Serializable
+internal data class JoinCodeDto(
+    val email: String,
+    val code: String,
+)
+
+@Serializable
 internal data class RoleDto(
     val id: String,
     @SerialName("name_bn") val nameBn: String = "",
@@ -118,10 +124,16 @@ class SupabaseAdminStaffRepository @Inject constructor(
         val invites = rest.get("staff_invites?select=email,display_name,role_id,created_at&order=created_at.asc")
             .decode(ListSerializer(StaffInviteDto.serializer())) { list -> list.map { it.toModel() } }
         if (invites is AdminResult.Failed) return invites
+        // Join codes are extra: if they can't be read, the invites still show without them.
+        val codes = (
+            rest.get("staff_join_codes?select=email,code")
+                .decode(ListSerializer(JoinCodeDto.serializer())) { list -> list.associate { it.email to it.code } }
+                as? AdminResult.Ok
+            )?.value.orEmpty()
         return AdminResult.Ok(
             StaffDirectory(
                 members = (members as AdminResult.Ok).value,
-                invites = (invites as AdminResult.Ok).value,
+                invites = (invites as AdminResult.Ok).value.map { it.copy(joinCode = codes[it.email]) },
             ),
         )
     }

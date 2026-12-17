@@ -158,10 +158,12 @@ class AdminViewModelTest {
         assertEquals(DashboardUi.Hidden, vm.dashboard.value)
     }
     @Test
-    fun `a new login needs a valid email and two matching passwords`() {
+    fun `a new login needs a mobile or username, a code and two matching passwords`() {
         val vm = viewModel()
         vm.openCreateLogin()
-        vm.onCreateEmail("new@shop.in")
+        vm.onCreateEmail("9876543210")
+        vm.onCreateCode("12a3 456")
+        assertEquals("123456", vm.createForm.value!!.code)
         vm.onCreatePassword("short")
         vm.onCreateRepeat("short")
         assertTrue(vm.createForm.value!!.tooShort)
@@ -174,42 +176,48 @@ class AdminViewModelTest {
 
         vm.onCreateRepeat("longenough")
         assertTrue(vm.createForm.value!!.canSubmit)
+
+        vm.onCreateEmail("new@shop.in")
+        assertFalse(vm.createForm.value!!.canSubmit)
     }
 
     @Test
-    fun `making a login clears the passwords and fills the sign-in email`() {
+    fun `making a login clears the passwords and fills the sign-in field`() {
         val vm = viewModel()
         vm.openCreateLogin()
-        vm.onCreateEmail(" New@Shop.in")
+        vm.onCreateEmail(" 98765 43210")
+        vm.onCreateCode("123456")
         vm.onCreatePassword("longenough")
         vm.onCreateRepeat("longenough")
 
         vm.createLogin()
 
         val form = vm.createForm.value!!
-        assertEquals(CreateLoginResult.CHECK_EMAIL, form.result)
+        assertEquals(CreateLoginResult.READY, form.result)
         assertTrue(form.done)
         assertEquals("", form.password)
         assertEquals("", form.repeat)
-        assertEquals(listOf(" New@Shop.in"), auth.created)
+        assertEquals(listOf(" 98765 43210"), auth.created)
+        assertEquals(listOf("123456"), auth.createdCodes)
 
         vm.closeCreateLogin()
         assertNull(vm.createForm.value)
-        assertEquals("new@shop.in", vm.form.value.email)
+        assertEquals("98765 43210", vm.form.value.email)
     }
 
     @Test
-    fun `a taken email keeps the form open and says so`() {
-        auth.nextCreateLogin = CreateLoginResult.ALREADY_EXISTS
+    fun `a wrong code keeps the form open and says so`() {
+        auth.nextCreateLogin = CreateLoginResult.WRONG_CODE
         val vm = viewModel()
         vm.openCreateLogin()
-        vm.onCreateEmail("staff@shop.in")
+        vm.onCreateEmail("ramesh")
+        vm.onCreateCode("123456")
         vm.onCreatePassword("longenough")
         vm.onCreateRepeat("longenough")
 
         vm.createLogin()
 
-        assertEquals(CreateLoginResult.ALREADY_EXISTS, vm.createForm.value!!.result)
+        assertEquals(CreateLoginResult.WRONG_CODE, vm.createForm.value!!.result)
         assertFalse(vm.createForm.value!!.done)
         vm.closeCreateLogin()
         assertEquals("", vm.form.value.email)

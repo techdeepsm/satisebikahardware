@@ -76,7 +76,7 @@ android {
 dependencies {
     listOf(
         ":core:common", ":core:model", ":core:domain", ":core:data", ":core:auth", ":core:admindata", ":core:analytics",
-        ":core:designsystem", ":core:localisation", ":core:featureapi",
+        ":core:designsystem", ":core:localisation", ":core:featureapi", ":core:updater",
     ).forEach { implementation(project(it)) }
 
     // Only the admin modules: every folder under feature/ whose name starts with "admin".

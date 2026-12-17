@@ -59,7 +59,6 @@ import com.satisebika.hardware.core.designsystem.component.IconBadge
 import com.satisebika.hardware.core.featureapi.AppNavigator
 import com.satisebika.hardware.core.featureapi.Routes
 import com.satisebika.hardware.core.localisation.resolve
-import com.satisebika.hardware.core.model.CreateLoginResult
 
 /** The admin route: sign-in when signed out, the dashboard when signed in. */
 @Composable
@@ -83,6 +82,7 @@ internal fun AdminEntryScreen(
                 CreateLoginContent(
                     form = creating,
                     onEmail = viewModel::onCreateEmail,
+                    onCode = viewModel::onCreateCode,
                     onPassword = viewModel::onCreatePassword,
                     onRepeat = viewModel::onCreateRepeat,
                     onTogglePassword = viewModel::onToggleCreatePassword,
@@ -217,7 +217,7 @@ private fun SignInContent(
                 label = { Text(AdminStrings.email.resolve()) },
                 singleLine = true,
                 enabled = !form.submitting,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
@@ -274,6 +274,7 @@ private fun SignInContent(
 private fun CreateLoginContent(
     form: CreateLoginForm,
     onEmail: (String) -> Unit,
+    onCode: (String) -> Unit,
     onPassword: (String) -> Unit,
     onRepeat: (String) -> Unit,
     onTogglePassword: () -> Unit,
@@ -295,7 +296,7 @@ private fun CreateLoginContent(
             }
             if (form.done) {
                 Text(
-                    (if (form.result == CreateLoginResult.READY) AdminStrings.createReady else AdminStrings.createCheckEmail(form.email)).resolve(),
+                    AdminStrings.createReady.resolve(),
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
@@ -314,7 +315,17 @@ private fun CreateLoginContent(
                 label = { Text(AdminStrings.email.resolve()) },
                 singleLine = true,
                 enabled = !form.submitting,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = form.code,
+                onValueChange = onCode,
+                label = { Text(AdminStrings.joinCode.resolve()) },
+                supportingText = { Text(AdminStrings.joinCodeHelp.resolve()) },
+                singleLine = true,
+                enabled = !form.submitting,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
             val visual = if (form.showPassword) VisualTransformation.None else PasswordVisualTransformation()

@@ -73,7 +73,7 @@ android {
 dependencies {
     listOf(
         ":core:common", ":core:model", ":core:domain", ":core:data", ":core:analytics",
-        ":core:designsystem", ":core:localisation", ":core:featureapi",
+        ":core:designsystem", ":core:localisation", ":core:featureapi", ":core:updater",
     ).forEach { implementation(project(it)) }
 
     // Every module under feature/ is included automatically, so a new feature needs no edit here.

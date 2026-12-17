@@ -13,6 +13,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.satisebika.hardware.core.designsystem.SatisebikaTheme
 import com.satisebika.hardware.core.localisation.LocalAppLanguage
 import com.satisebika.hardware.core.model.ThemeMode
+import com.satisebika.hardware.core.updater.AppUpdatePrompt
+import com.satisebika.hardware.core.updater.UpdateConfig
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -41,6 +43,7 @@ class AdminActivity : ComponentActivity() {
                         tabsState = tabs,
                         onExit = ::finish,
                     )
+                    AppUpdatePrompt(UpdateConfig("admin-app-release.apk", BuildConfig.VERSION_NAME, BuildConfig.DEBUG))
                 }
             }
         }

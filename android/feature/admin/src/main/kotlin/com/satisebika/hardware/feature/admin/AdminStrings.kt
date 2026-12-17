@@ -8,7 +8,9 @@ import com.satisebika.hardware.core.model.SignInError
 internal object AdminStrings {
     val signInTitle = tr("অ্যাডমিন লগইন", "Admin sign-in")
     val signInBody = tr("শুধু দোকানের মালিক ও কর্মীদের জন্য।", "For the shop's owner and staff only.")
-    val email = tr("ইমেল", "Email")
+    val email = tr("মোবাইল নম্বর বা ইউজারনেম", "Mobile number or username")
+    val joinCode = tr("যোগদান কোড (৬ সংখ্যা)", "Join code (6 digits)")
+    val joinCodeHelp = tr("মালিক কর্মী তালিকায় এই কোডটি দেখতে পাবেন।", "The owner sees this code under Staff.")
     val password = tr("পাসওয়ার্ড", "Password")
     val showPassword = tr("পাসওয়ার্ড দেখান", "Show password")
     val hidePassword = tr("পাসওয়ার্ড লুকান", "Hide password")
@@ -18,8 +20,8 @@ internal object AdminStrings {
     val newStaffLink = tr("নতুন কর্মী? নিজের লগইন তৈরি করুন", "New staff? Make your login")
     val createTitle = tr("কর্মীর লগইন তৈরি", "Make a staff login")
     val createBody = tr(
-        "লগইন তৈরি করলেই অ্যাডমিনে ঢোকা যায় না। মালিক এই ইমেলটি কর্মী তালিকায় যোগ করলে তবেই ঢুকতে পারবেন।",
-        "A login alone doesn't open admin. You get in once the owner adds this email under Staff.",
+        "প্রথমে মালিক আপনার মোবাইল নম্বর বা ইউজারনেম কর্মী তালিকায় যোগ করবেন এবং একটি ৬ সংখ্যার কোড দেবেন। সেটি দিয়ে এখানে নিজের পাসওয়ার্ড ঠিক করুন।",
+        "First the owner adds your mobile number or username under Staff and gives you a 6-digit code. Use it here to set your own password.",
     )
     val newPassword = tr("নতুন পাসওয়ার্ড", "New password")
     val repeatPassword = tr("পাসওয়ার্ড আবার লিখুন", "Type the password again")
@@ -28,25 +30,33 @@ internal object AdminStrings {
     val createButton = tr("লগইন তৈরি করুন", "Make login")
     val creating = tr("তৈরি হচ্ছে…", "Making it…")
     val toSignIn = tr("লগইন পাতায় ফিরুন", "Back to sign-in")
-    fun createCheckEmail(email: String) = tr(
-        "$email ঠিকানায় একটি ইমেল গেছে। ইমেলের লিংকটি খুলে নিশ্চিত করুন। লিংক খোলার পরের পাতা না খুললেও চিন্তা নেই, ইমেল নিশ্চিত হয়ে যাবে।",
-        "We sent an email to $email. Open the link in it to confirm. If the page after the link doesn't load, that's fine: the email is still confirmed.",
-    )
     val createReady = tr("লগইন তৈরি হয়েছে।", "Your login is ready.")
     val createNextStep = tr(
-        "মালিককে এই ইমেলটি কর্মী তালিকায় যোগ করতে বলুন, তারপর এখানে লগইন করুন। আগে থেকেই লগইন থাকলে সরাসরি লগইন করুন।",
-        "Ask the owner to add this email under Staff, then sign in here. If you already had a login, just sign in.",
+        "এখন লগইন পাতায় ফিরে মোবাইল নম্বর বা ইউজারনেম আর নতুন পাসওয়ার্ড দিয়ে লগইন করুন।",
+        "Go back and sign in with your mobile number or username and your new password.",
     )
     fun createError(result: CreateLoginResult): LocalizedText = when (result) {
-        CreateLoginResult.ALREADY_EXISTS -> tr("এই ইমেলে আগে থেকেই লগইন আছে। লগইন পাতায় গিয়ে লগইন করুন।", "This email already has a login. Go back and sign in.")
+        CreateLoginResult.ALREADY_EXISTS -> tr(
+            "এই নম্বর বা ইউজারনেমে আগে থেকেই লগইন আছে। লগইন পাতায় গিয়ে লগইন করুন।",
+            "This mobile number or username already has a login. Go back and sign in.",
+        )
+        CreateLoginResult.NOT_INVITED -> tr(
+            "এই নম্বর বা ইউজারনেম কর্মী তালিকায় নেই। মালিককে যোগ করতে বলুন।",
+            "This mobile number or username isn't on the staff list yet. Ask the owner to add it.",
+        )
+        CreateLoginResult.WRONG_CODE -> tr("কোডটি মিলছে না। মালিকের কাছে কোডটি আবার দেখে নিন।", "That code doesn't match. Check the code with the owner.")
+        CreateLoginResult.CODE_LOCKED -> tr(
+            "অনেকবার ভুল কোড দেওয়া হয়েছে। মালিককে আপনাকে আবার যোগ করতে বলুন, নতুন কোড পাবেন।",
+            "Too many wrong codes. Ask the owner to add you again for a new code.",
+        )
         CreateLoginResult.WEAK_PASSWORD -> tr("আরও লম্বা বা কঠিন পাসওয়ার্ড দিন।", "Please choose a longer or harder password.")
         CreateLoginResult.TOO_MANY_TRIES -> tr(
-            "অনেকবার চেষ্টা হয়েছে। এক ঘণ্টা পরে আবার চেষ্টা করুন।",
-            "Too many tries. Please try again in an hour.",
+            "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+            "Too many tries. Please try again a little later.",
         )
         CreateLoginResult.OFFLINE -> error(SignInError.OFFLINE)
         CreateLoginResult.NOT_CONFIGURED -> error(SignInError.NOT_CONFIGURED)
-        CreateLoginResult.SERVER, CreateLoginResult.CHECK_EMAIL, CreateLoginResult.READY -> error(SignInError.SERVER)
+        CreateLoginResult.SERVER, CreateLoginResult.READY -> error(SignInError.SERVER)
     }
 
     val adminHome = tr("অ্যাডমিন", "Admin")
@@ -113,14 +123,14 @@ internal object AdminStrings {
     val toAdminHome = tr("অ্যাডমিন হোমে যান", "Go to admin home")
 
     fun error(error: SignInError): LocalizedText = when (error) {
-        SignInError.WRONG_DETAILS -> tr("ইমেল বা পাসওয়ার্ড ঠিক নয়।", "The email or password is wrong.")
+        SignInError.WRONG_DETAILS -> tr("মোবাইল নম্বর/ইউজারনেম বা পাসওয়ার্ড ঠিক নয়।", "The mobile number, username or password is wrong.")
         SignInError.EMAIL_NOT_CONFIRMED -> tr(
             "এই অ্যাকাউন্টের ইমেল এখনও নিশ্চিত করা হয়নি।",
             "This account's email hasn't been confirmed yet.",
         )
         SignInError.NOT_ADMIN -> tr(
-            "এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই। মালিককে এই ইমেলটি কর্মী তালিকায় যোগ করতে বলুন।",
-            "This account doesn't have admin access. Ask the owner to add this email under Staff.",
+            "এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই। মালিককে কর্মী তালিকায় যোগ করতে বলুন।",
+            "This account doesn't have admin access. Ask the owner to add you under Staff.",
         )
         SignInError.TOO_MANY_TRIES -> tr(
             "অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।",

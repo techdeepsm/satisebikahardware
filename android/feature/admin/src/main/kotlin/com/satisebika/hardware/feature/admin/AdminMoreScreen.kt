@@ -96,9 +96,9 @@ internal fun AdminMoreScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            if (account.label != account.email) {
+                            if (account.label != account.login) {
                                 Text(
-                                    account.email,
+                                    account.login,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
