@@ -7,6 +7,27 @@ import com.satisebika.hardware.core.model.EnquiryProblem
 import com.satisebika.hardware.core.model.LocalizedText
 
 internal object EnquiryStrings {
+    val tab = tr("তালিকা", "My list")
+    val listTitle = tr("আমার তালিকা", "My list")
+    val listIntro = tr(
+        "যা যা লাগবে তালিকায় রাখুন, তারপর একবারে দোকানে পাঠান। দোকান দাম জানিয়ে ফোন করবে।",
+        "Put what you need on the list, then send it to the shop in one go. The shop will call you with prices.",
+    )
+    val items = tr("টি জিনিস", " items")
+    val emptyTitle = tr("তালিকা এখনও খালি", "Your list is empty")
+    val emptyBody = tr(
+        "পণ্যের পাশে \"তালিকায় যোগ\" চাপুন, অথবা নিচে লিখে দিন কী দরকার।",
+        "Tap \"Add to list\" on any product, or write below what you need.",
+    )
+    val browse = tr("পণ্য দেখুন", "Browse products")
+    val more = tr("আরও যোগ করুন", "Add more")
+    val increase = tr("আরও একটি", "One more")
+    val decrease = tr("একটি কম", "One less")
+    val remove = tr("তালিকা থেকে বাদ দিন", "Remove from list")
+    val formTitle = tr("আপনার তথ্য", "Your details")
+    val note = tr("আর কিছু জানাতে চান? (সাইজ, ব্র্যান্ড, কবে লাগবে)", "Anything else? (size, brand, when you need it)")
+    val sendList = tr("জিজ্ঞাসা পাঠান", "Send enquiry")
+    val sendWhatsapp = tr("হোয়াটসঅ্যাপে পাঠান", "Send on WhatsApp")
     val title = tr("দোকানে জিজ্ঞাসা পাঠান", "Send an enquiry to the shop")
     val intro = tr(
         "আপনার নাম ও ফোন নম্বর দিন। দোকান থেকে আপনাকে ফোন করা হবে।",
@@ -30,6 +51,7 @@ internal object EnquiryStrings {
         "There's no internet right now. It will go to the shop by itself once you're online, even if the app is closed.",
     )
     val done = tr("ঠিক আছে", "Done")
+    val keepBrowsing = tr("আরও পণ্য দেখুন", "Keep browsing")
     val waiting = tr("টি জিজ্ঞাসা ইন্টারনেটের অপেক্ষায়", " enquiries waiting for internet")
 
     fun callback(time: CallbackTime): LocalizedText = when (time) {

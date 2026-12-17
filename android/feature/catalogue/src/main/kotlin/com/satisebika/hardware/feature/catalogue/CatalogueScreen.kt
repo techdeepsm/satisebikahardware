@@ -1,8 +1,11 @@
 package com.satisebika.hardware.feature.catalogue
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,16 +36,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.satisebika.hardware.core.designsystem.ArtKind
+import com.satisebika.hardware.core.designsystem.ArtTile
 import com.satisebika.hardware.core.designsystem.Brand
+import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.designsystem.component.EmptyState
 import com.satisebika.hardware.core.designsystem.component.SkeletonBlock
 import com.satisebika.hardware.core.designsystem.component.Tag
@@ -56,11 +64,16 @@ import com.satisebika.hardware.core.ui.ProductCard
 @Composable
 fun CatalogueScreen(navigator: AppNavigator, viewModel: CatalogueViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // On the tab itself, back from a picked category returns to the category cards first.
+    BackHandler(enabled = !viewModel.openedOnCategory && state.query.categoryId != null) {
+        viewModel.onCategorySelected(null)
+    }
     CatalogueContent(
         state = state,
         onSearchChange = viewModel::onSearchChange,
         onCategorySelected = viewModel::onCategorySelected,
         onOpenProduct = navigator::openProduct,
+        onAddToList = viewModel::addToList,
         onRefresh = viewModel::refresh,
     )
 }
@@ -72,13 +85,14 @@ internal fun CatalogueContent(
     onSearchChange: (String) -> Unit,
     onCategorySelected: (String?) -> Unit,
     onOpenProduct: (String) -> Unit,
+    onAddToList: (String) -> Unit,
     onRefresh: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         if (state.showSearch) {
             SearchField(state.query.text, state.focusSearch, onSearchChange)
         }
-        if (state.showFilters && state.categories.size > 1) {
+        if (state.showFilters && state.categories.size > 1 && !state.browsing) {
             CategoryChips(state.categories, state.query.categoryId, onCategorySelected)
         }
         if (state.offline) {
@@ -103,7 +117,7 @@ internal fun CatalogueContent(
                         )
                     }
                 }
-                else -> ProductGrid(state, onOpenProduct)
+                else -> ProductGrid(state, onOpenProduct, onAddToList, onCategorySelected)
             }
         }
     }
@@ -173,7 +187,12 @@ private fun CategoryChips(categories: List<Category>, selected: String?, onSelec
 }
 
 @Composable
-private fun ProductGrid(state: CatalogueUiState, onOpenProduct: (String) -> Unit) {
+private fun ProductGrid(
+    state: CatalogueUiState,
+    onOpenProduct: (String) -> Unit,
+    onAddToList: (String) -> Unit,
+    onCategorySelected: (String?) -> Unit,
+) {
     val language = LocalAppLanguage.current
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 160.dp),
@@ -182,15 +201,66 @@ private fun ProductGrid(state: CatalogueUiState, onOpenProduct: (String) -> Unit
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize().testTag("catalogue_grid"),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(
-                Formatting.digits(state.products.size.toString(), language) + CatalogueStrings.resultCountSuffix.resolve(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (state.browsing && state.categories.isNotEmpty() && state.showFilters) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    CatalogueStrings.browseTitle.resolve(),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            items(state.categories, key = { "cat-" + it.id }) { category ->
+                CategoryCard(category, state.categoryCounts[category.id] ?: 0) { onCategorySelected(category.id) }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    CatalogueStrings.allProducts.resolve() + " · " +
+                        Formatting.digits(state.products.size.toString(), language) + CatalogueStrings.resultCountSuffix.resolve(),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        } else {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    Formatting.digits(state.products.size.toString(), language) + CatalogueStrings.resultCountSuffix.resolve(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         items(state.products, key = { it.id }) { product ->
-            ProductCard(product, onClick = { onOpenProduct(product.id) })
+            ProductCard(
+                product,
+                onClick = { onOpenProduct(product.id) },
+                onAdd = { onAddToList(product.id) },
+                inList = product.id in state.inList,
+            )
+        }
+    }
+}
+
+/** A big tile for one category: its drawn picture, name and how many products it has. */
+@Composable
+private fun CategoryCard(category: Category, count: Int, onClick: () -> Unit) {
+    val language = LocalAppLanguage.current
+    val kind = ArtKind.forCategory(category.id)
+    BrandCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ArtTile(kind, Modifier.size(52.dp), artSize = 38.dp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(
+                    category.name.resolve(),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    Formatting.digits(count.toString(), language) + CatalogueStrings.resultCountSuffix.resolve(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

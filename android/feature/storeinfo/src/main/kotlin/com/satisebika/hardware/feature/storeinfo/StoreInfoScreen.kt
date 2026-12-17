@@ -110,7 +110,7 @@ private fun StoreInfoContent(state: StoreInfoUiState, viewModel: StoreInfoViewMo
                     { viewModel.onWhatsapp(); launcher.whatsapp(settings.whatsapp, ContactStrings.whatsappMessage(language)) }
                 } else null,
                 onEnquiry = if (state.contact.enquiry) {
-                    { navigator.navigate(Routes.enquiry()) }
+                    { navigator.openTab(Routes.ENQUIRY) }
                 } else null,
                 modifier = Modifier.fillMaxWidth(),
             )

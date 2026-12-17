@@ -4,11 +4,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import com.satisebika.hardware.core.designsystem.ArtFill
+import com.satisebika.hardware.core.designsystem.ArtKind
 import com.satisebika.hardware.core.designsystem.Brand
 import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.designsystem.component.Tag
@@ -38,33 +47,42 @@ object ProductStrings {
     val lowStock = tr("অল্প আছে", "Low stock")
     val outOfStock = tr("স্টকে নেই", "Out of stock")
     val askPrice = tr("দাম জানতে যোগাযোগ করুন", "Contact us for price")
+    val addToList = tr("তালিকায় যোগ", "Add to list")
+    val onList = tr("তালিকায় আছে", "On your list")
 }
 
 /** "₹৪২০" in Bengali, "₹420" in English. */
 fun formatPrice(price: Double, language: AppLanguage): String =
     "₹" + Formatting.digits(if (price % 1.0 == 0.0) "%,.0f".format(price) else "%,.2f".format(price), language)
 
-/** A product photo, or a neutral tile with a box icon when there is none (or it fails to load). */
+/**
+ * A product photo. With no photo (or one that fails to load) it shows the drawn [art] on its
+ * tint when given, otherwise a neutral tile with a box icon.
+ */
 @Composable
-fun ProductImage(url: String?, modifier: Modifier = Modifier, iconSize: Dp = 34.dp) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
+fun ProductImage(url: String?, modifier: Modifier = Modifier, iconSize: Dp = 34.dp, art: ArtKind? = null) {
+    Surface(color = art?.tint ?: MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {
         if (url.isNullOrBlank()) {
-            ImagePlaceholder(iconSize)
+            ImagePlaceholder(iconSize, art)
         } else {
             SubcomposeAsyncImage(
                 model = url,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
-                loading = { ImagePlaceholder(iconSize) },
-                error = { ImagePlaceholder(iconSize) },
+                loading = { ImagePlaceholder(iconSize, art) },
+                error = { ImagePlaceholder(iconSize, art) },
             )
         }
     }
 }
 
 @Composable
-private fun ImagePlaceholder(iconSize: Dp) {
+private fun ImagePlaceholder(iconSize: Dp, art: ArtKind?) {
+    if (art != null) {
+        ArtFill(art, artSize = iconSize * 2)
+        return
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Icon(
             Icons.Outlined.Inventory2,
@@ -75,13 +93,25 @@ private fun ImagePlaceholder(iconSize: Dp) {
     }
 }
 
-/** The product tile used on Home and in the catalogue grid. */
+/** The drawn picture that stands in for this product's photo. */
+val Product.art: ArtKind get() = ArtKind.forProduct(id, categoryId)
+
+/**
+ * The product tile used on Home and in the catalogue grid. When [onAdd] is given it has an
+ * "add to my list" button, which reads "on your list" once [inList] is true.
+ */
 @Composable
-fun ProductCard(product: Product, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ProductCard(
+    product: Product,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onAdd: (() -> Unit)? = null,
+    inList: Boolean = false,
+) {
     val language = LocalAppLanguage.current
     BrandCard(onClick = onClick, modifier = modifier) {
-        Box(Modifier.fillMaxWidth().height(104.dp)) {
-            ProductImage(product.imageUrls.firstOrNull(), Modifier.fillMaxSize())
+        Box(Modifier.fillMaxWidth().height(112.dp)) {
+            ProductImage(product.imageUrls.firstOrNull(), Modifier.fillMaxSize(), iconSize = 36.dp, art = product.art)
             StockTag(product.stock, Modifier.align(Alignment.TopStart).padding(8.dp))
         }
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
@@ -90,6 +120,7 @@ fun ProductCard(product: Product, onClick: () -> Unit, modifier: Modifier = Modi
                 style = MaterialTheme.typography.titleSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.heightIn(min = 40.dp),
             )
             Text(
                 listOfNotNull(product.brand, unitLine(product)).joinToString(" · "),
@@ -99,6 +130,35 @@ fun ProductCard(product: Product, onClick: () -> Unit, modifier: Modifier = Modi
                 overflow = TextOverflow.Ellipsis,
             )
             PriceText(product, language, Modifier.padding(top = 4.dp))
+            if (onAdd != null) {
+                AddToListButton(inList = inList, onAdd = onAdd, modifier = Modifier.padding(top = 8.dp).fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** "+ Add to list", or a quiet "On your list" once it is there (tapping again adds one more). */
+@Composable
+fun AddToListButton(inList: Boolean, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    if (inList) {
+        OutlinedButton(
+            onClick = onAdd,
+            modifier = modifier.heightIn(min = 40.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.OpenText),
+        ) {
+            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(ProductStrings.onList.resolve(), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
+        }
+    } else {
+        Button(
+            onClick = onAdd,
+            modifier = modifier.heightIn(min = 40.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Brand.OrangeTint, contentColor = Brand.OrangeDark),
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(ProductStrings.addToList.resolve(), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
         }
     }
 }

@@ -11,6 +11,8 @@ import com.satisebika.hardware.core.domain.StoreSettingsRepository
 import com.satisebika.hardware.core.domain.UserPreferencesRepository
 import com.satisebika.hardware.core.featureapi.CustomerFeature
 import com.satisebika.hardware.core.featureapi.FeatureRegistry
+import com.satisebika.hardware.core.model.AppLanguage
+import com.satisebika.hardware.core.model.LocalizedText
 import com.satisebika.hardware.core.model.StoreTheme
 import com.satisebika.hardware.core.model.UserPreferences
 import com.satisebika.hardware.core.model.languageOr
@@ -35,12 +37,14 @@ sealed interface MainUiState {
         val features: List<CustomerFeature>,
         /** The subset shown in the bottom bar, in order. */
         val bottomBar: List<CustomerFeature>,
+        /** The village and block from the shop's address, under the name in the header. */
+        val place: LocalizedText = LocalizedText.Empty,
     ) : MainUiState
 }
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    preferences: UserPreferencesRepository,
+    private val preferences: UserPreferencesRepository,
     flags: FeatureFlagRepository,
     settings: StoreSettingsRepository,
     registry: FeatureRegistry,
@@ -58,6 +62,7 @@ class MainViewModel @Inject constructor(
                 storeTheme = store.theme,
                 features = registry.activeCustomerFeatures(current, appInfo.versionCode),
                 bottomBar = registry.bottomBar(current, appInfo.versionCode),
+                place = LocalizedText(shortPlace(store.address.bn), shortPlace(store.address.en)),
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, MainUiState.Loading)
 
@@ -66,6 +71,14 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { sync.refresh() }
         // Enquiries made offline earlier go out as soon as there is a connection.
         enquiries.requestSend()
+    }
+
+    /** Switches between Bengali and English. */
+    fun toggleLanguage() {
+        val current = (uiState.value as? MainUiState.Ready)?.preferences?.language ?: return
+        viewModelScope.launch {
+            preferences.setLanguage(if (current == AppLanguage.BN) AppLanguage.EN else AppLanguage.BN)
+        }
     }
 
     /** Called when the app comes back to the front, so long-open apps pick up the owner's edits. */
@@ -81,3 +94,7 @@ class MainViewModel @Inject constructor(
         liveJob = null
     }
 }
+
+/** "বিক্রমপুর, সিমলাপাল" from the full address: its first two parts. */
+internal fun shortPlace(address: String): String =
+    address.split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(2).joinToString(", ")

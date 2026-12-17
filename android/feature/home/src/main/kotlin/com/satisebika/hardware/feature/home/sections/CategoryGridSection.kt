@@ -8,27 +8,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Agriculture
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Foundation
-import androidx.compose.material.icons.outlined.Plumbing
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.satisebika.hardware.core.designsystem.Brand
+import com.satisebika.hardware.core.designsystem.ArtKind
+import com.satisebika.hardware.core.designsystem.ArtTile
 import com.satisebika.hardware.core.designsystem.component.BrandCard
-import com.satisebika.hardware.core.designsystem.component.IconBadge
 import com.satisebika.hardware.core.designsystem.component.SectionTitle
 import com.satisebika.hardware.core.domain.CatalogueRepository
 import com.satisebika.hardware.core.featureapi.AppNavigator
@@ -73,17 +68,6 @@ class CategoryGridRenderer @Inject constructor() : HomeSectionRenderer {
     }
 }
 
-/**
- * Built-in icons for the starting categories. A category the owner adds later shows its
- * uploaded icon (iconUrl, wired up with the admin category editor) or a generic one.
- */
-internal fun categoryIcon(id: String): ImageVector = when (id) {
-    "construction" -> Icons.Outlined.Foundation
-    "sanitary" -> Icons.Outlined.Plumbing
-    "farming" -> Icons.Outlined.Agriculture
-    else -> Icons.Outlined.Category
-}
-
 /** 3 columns on phones, 4 on large phones and small tablets, 6 on tablets. */
 @Composable
 internal fun CategoryGrid(tiles: List<CategoryTile>, onOpen: (String) -> Unit) {
@@ -109,11 +93,7 @@ internal fun CategoryGrid(tiles: List<CategoryTile>, onOpen: (String) -> Unit) {
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    IconBadge(
-                                        icon = categoryIcon(tile.category.id),
-                                        tint = Brand.OrangeDark,
-                                        container = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                                    )
+                                    ArtTile(ArtKind.forCategory(tile.category.id), Modifier.size(56.dp), artSize = 42.dp, corner = 16.dp)
                                     Text(
                                         tile.category.name.resolve(),
                                         style = MaterialTheme.typography.titleSmall,

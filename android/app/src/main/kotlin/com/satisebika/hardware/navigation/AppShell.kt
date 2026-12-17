@@ -1,29 +1,45 @@
 package com.satisebika.hardware.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.outlined.Home
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -32,82 +48,118 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.satisebika.hardware.core.designsystem.Brand
+import com.satisebika.hardware.core.designsystem.component.BrandLogo
 import com.satisebika.hardware.core.featureapi.AppNavigator
 import com.satisebika.hardware.core.featureapi.CustomerFeature
+import com.satisebika.hardware.core.localisation.Formatting
+import com.satisebika.hardware.core.localisation.LocalAppLanguage
 import com.satisebika.hardware.core.localisation.resolve
 import com.satisebika.hardware.core.localisation.tr
+import com.satisebika.hardware.core.model.AppLanguage
+import com.satisebika.hardware.core.model.LocalizedText
 
 private const val START_ROUTE = "home"
 private val AppTitle = tr("সতীসেবিকা হার্ডওয়্যার", "Satisebika Hardware")
 private val Back = tr("ফিরে যান", "Back")
+private val SwitchLanguage = tr("ইংরেজিতে দেখুন", "Show in Bengali")
 
 /**
- * The customer app frame. Everything in it (bottom-bar tabs, top-bar actions, screens)
- * comes from the feature registry; nothing here names a feature module.
+ * The customer app frame: a white header with the shop's mark, and a bottom bar of tabs.
+ * Everything in it (tabs, header actions, screens) comes from the feature registry;
+ * nothing here names a feature module.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppShell(features: List<CustomerFeature>, bottomBar: List<CustomerFeature>) {
+fun AppShell(
+    features: List<CustomerFeature>,
+    bottomBar: List<CustomerFeature>,
+    place: LocalizedText = LocalizedText.Empty,
+    onToggleLanguage: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val navigator = remember(navController) { NavControllerNavigator(navController) }
     val backStack by navController.currentBackStackEntryAsState()
     // A destination's route can carry optional arguments ("catalogue?category={category}"); compare the base.
     val currentRoute = backStack?.destination?.route?.substringBefore('?')
     val tabRoutes = bottomBar.map { it.route }.toSet()
-    val onTab = currentRoute == null || currentRoute in tabRoutes
+    // A tab opened with arguments (a category from Home) is a page below the tab, with a back arrow.
+    @Suppress("DEPRECATION")
+    val hasArguments = backStack?.arguments?.let { args ->
+        args.keySet().any { key -> !key.startsWith("android-support-nav") && args.get(key).let { it != null && it != false } }
+    } ?: false
+    val onTab = currentRoute == null || (currentRoute in tabRoutes && !hasArguments)
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text(AppTitle.resolve(), style = MaterialTheme.typography.titleLarge) },
-                navigationIcon = {
-                    if (onTab) {
-                        BrandMark(Modifier.padding(start = 12.dp, end = 4.dp))
-                    } else {
-                        IconButton(onClick = navigator::back) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = Back.resolve())
-                        }
-                    }
-                },
-                actions = {
-                    features.forEach { feature ->
-                        val action = feature.topBarAction ?: return@forEach
-                        if (currentRoute != feature.route) {
-                            IconButton(onClick = { navigator.navigate(feature.route) }) {
-                                Icon(action.icon, contentDescription = action.label.resolve())
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                AppTitle.resolve(),
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val placeText = place.resolve()
+                            if (onTab && placeText.isNotBlank()) {
+                                Text(
+                                    placeText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-            )
+                    },
+                    navigationIcon = {
+                        if (onTab) {
+                            BrandLogo(Modifier.padding(start = 12.dp, end = 10.dp), size = 40.dp)
+                        } else {
+                            IconButton(onClick = navigator::back) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = Back.resolve())
+                            }
+                        }
+                    },
+                    actions = {
+                        LanguageChip(onToggleLanguage)
+                        features.forEach { feature ->
+                            val action = feature.topBarAction ?: return@forEach
+                            if (currentRoute != feature.route) {
+                                IconButton(onClick = { navigator.navigate(feature.route) }) {
+                                    Icon(action.icon, contentDescription = action.label.resolve())
+                                }
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         },
         bottomBar = {
             // A bar with a single tab is pointless; it appears once a second tab feature is on.
             if (bottomBar.size >= 2 && onTab) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    tonalElevation = 0.dp,
-                ) {
-                    bottomBar.forEach { feature ->
-                        val entry = feature.bottomBar ?: return@forEach
-                        val selected = backStack?.destination?.hierarchy?.any { it.route?.substringBefore('?') == feature.route } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navigator.openTab(feature.route) },
-                            icon = { Icon(entry.icon, contentDescription = null) },
-                            label = { Text(entry.label.resolve()) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                            ),
-                        )
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                    Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            bottomBar.forEach { feature ->
+                                val selected = backStack?.destination?.hierarchy
+                                    ?.any { it.route?.substringBefore('?') == feature.route } == true
+                                TabItem(feature, selected) { navigator.openTab(feature.route) }
+                            }
+                        }
                     }
                 }
             }
@@ -123,14 +175,69 @@ fun AppShell(features: List<CustomerFeature>, bottomBar: List<CustomerFeature>) 
     }
 }
 
-/** The shop's mark: a navy roof on a gold tile, matching the launcher icon's colours. */
+/** One bottom-bar tab: an orange pill behind the icon when selected, and a count badge. */
 @Composable
-private fun BrandMark(modifier: Modifier = Modifier) {
+private fun RowScope.TabItem(feature: CustomerFeature, selected: Boolean, onClick: () -> Unit) {
+    val entry = feature.bottomBar ?: return
+    val language = LocalAppLanguage.current
+    val badge = entry.badge?.collectAsState(initial = 0)?.value ?: 0
+    val color = if (selected) Brand.OrangeDark else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        Modifier
+            .weight(1f)
+            .heightIn(min = 56.dp)
+            .selectable(selected = selected, onClick = onClick, role = Role.Tab),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier
+                .width(56.dp)
+                .height(30.dp)
+                .background(if (selected) Brand.OrangeTint else Color.Transparent, RoundedCornerShape(15.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            BadgedBox(
+                badge = {
+                    if (badge > 0) {
+                        Badge(containerColor = Brand.Orange, contentColor = Color.White) {
+                            Text(Formatting.digits(badge.coerceAtMost(99).toString(), language))
+                        }
+                    }
+                },
+            ) {
+                Icon(entry.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+            }
+        }
+        Text(
+            entry.label.resolve(),
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+/** "EN" in Bengali, "বাং" in English: one tap switches the whole app. */
+@Composable
+private fun LanguageChip(onClick: () -> Unit) {
+    val language = LocalAppLanguage.current
     Box(
-        modifier = modifier.size(40.dp).background(Brand.Gold, RoundedCornerShape(12.dp)),
+        Modifier
+            .padding(end = 4.dp)
+            .heightIn(min = 48.dp)
+            .clickable(onClickLabel = SwitchLanguage.resolve(), role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Outlined.Home, contentDescription = null, tint = Brand.Navy, modifier = Modifier.size(24.dp))
+        Text(
+            if (language == AppLanguage.BN) "EN" else "বাং",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+        )
     }
 }
 
@@ -144,11 +251,14 @@ private class NavControllerNavigator(private val navController: NavHostControlle
         }
     }
 
-    fun openTab(route: String) {
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
+    override fun openTab(route: String) {
+        try {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        } catch (ignored: IllegalArgumentException) {
         }
     }
 

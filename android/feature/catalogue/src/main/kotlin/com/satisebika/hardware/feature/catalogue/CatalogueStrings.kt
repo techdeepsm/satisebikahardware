@@ -3,7 +3,12 @@ package com.satisebika.hardware.feature.catalogue
 import com.satisebika.hardware.core.localisation.tr
 
 internal object CatalogueStrings {
-    val tab = tr("পণ্য", "Products")
+    val tab = tr("বিভাগ", "Categories")
+    val browseTitle = tr("কী খুঁজছেন?", "What are you looking for?")
+    val allProducts = tr("সব পণ্য", "All products")
+    val addedToList = tr("তালিকায় যোগ হয়েছে", "Added to your list")
+    val viewList = tr("তালিকা দেখুন", "View list")
+    val addToListLong = tr("তালিকায় যোগ করুন", "Add to my list")
     val searchHint = tr("সিমেন্ট, রড, পাইপ খুঁজুন…", "Search cement, rods, pipes…")
     val clear = tr("মুছুন", "Clear")
     val all = tr("সব", "All")

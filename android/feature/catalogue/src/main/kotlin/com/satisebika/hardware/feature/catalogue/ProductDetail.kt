@@ -1,5 +1,6 @@
 package com.satisebika.hardware.feature.catalogue
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -15,8 +18,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +38,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -33,11 +50,14 @@ import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.analytics.AnalyticsEvents
 import com.satisebika.hardware.core.analytics.AnalyticsTracker
 import com.satisebika.hardware.core.analytics.ContactSource
+import com.satisebika.hardware.core.designsystem.ArtKind
+import com.satisebika.hardware.core.designsystem.Brand
 import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.designsystem.component.EmptyState
 import com.satisebika.hardware.core.designsystem.component.SkeletonBlock
 import com.satisebika.hardware.core.domain.CatalogueRepository
 import com.satisebika.hardware.core.domain.ContactOptions
+import com.satisebika.hardware.core.domain.EnquiryListRepository
 import com.satisebika.hardware.core.domain.ObserveContactOptionsUseCase
 import com.satisebika.hardware.core.domain.StoreSettingsRepository
 import com.satisebika.hardware.core.featureapi.AppNavigator
@@ -45,12 +65,14 @@ import com.satisebika.hardware.core.featureapi.Routes
 import com.satisebika.hardware.core.localisation.LocalAppLanguage
 import com.satisebika.hardware.core.localisation.resolve
 import com.satisebika.hardware.core.model.Category
+import com.satisebika.hardware.core.model.LocalizedText
 import com.satisebika.hardware.core.model.Product
-import com.satisebika.hardware.core.ui.ContactButtons
 import com.satisebika.hardware.core.ui.ContactStrings
 import com.satisebika.hardware.core.ui.PriceText
 import com.satisebika.hardware.core.ui.ProductImage
+import com.satisebika.hardware.core.ui.ProductStrings
 import com.satisebika.hardware.core.ui.StockTag
+import com.satisebika.hardware.core.ui.art
 import com.satisebika.hardware.core.ui.formatPrice
 import com.satisebika.hardware.core.ui.rememberContactLauncher
 import com.satisebika.hardware.core.ui.unitLine
@@ -59,6 +81,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface ProductDetailUiState {
@@ -70,6 +93,8 @@ sealed interface ProductDetailUiState {
         val phone: String = "",
         val whatsapp: String = "",
         val contact: ContactOptions = ContactOptions.None,
+        /** True once the product is on the customer's enquiry list. */
+        val inList: Boolean = false,
     ) : ProductDetailUiState
 }
 
@@ -80,6 +105,7 @@ class ProductDetailViewModel @Inject constructor(
     settings: StoreSettingsRepository,
     contactOptions: ObserveContactOptionsUseCase,
     private val analytics: AnalyticsTracker,
+    private val list: EnquiryListRepository,
 ) : ViewModel() {
     val productId: String = savedState.get<String>(ARG_PRODUCT).orEmpty()
 
@@ -89,7 +115,8 @@ class ProductDetailViewModel @Inject constructor(
             catalogue.observeCategories(),
             settings.observeSettings(),
             contactOptions(onProductPage = true),
-        ) { product, categories, store, contact ->
+            list.items,
+        ) { product, categories, store, contact, items ->
             if (product == null) {
                 ProductDetailUiState.NotFound
             } else {
@@ -99,9 +126,14 @@ class ProductDetailViewModel @Inject constructor(
                     phone = store.phone,
                     whatsapp = store.whatsapp,
                     contact = contact,
+                    inList = items.any { it.productId == productId },
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProductDetailUiState.Loading)
+
+    fun addToList() {
+        viewModelScope.launch { list.add(productId) }
+    }
 
     fun onShown() = analytics.log(AnalyticsEvents.productViewed(productId))
     fun onCall() = analytics.log(AnalyticsEvents.callTapped(ContactSource.PRODUCT, productId))
@@ -129,7 +161,8 @@ fun ProductDetailScreen(navigator: AppNavigator, viewModel: ProductDetailViewMod
             )
             launcher.whatsapp(ready.whatsapp, message)
         },
-        onEnquiry = { ready -> navigator.navigate(Routes.enquiry(ready.product.id)) },
+        onAddToList = { viewModel.addToList() },
+        onOpenList = { navigator.openTab(Routes.ENQUIRY) },
     )
 }
 
@@ -138,7 +171,8 @@ internal fun ProductDetailContent(
     state: ProductDetailUiState,
     onCall: (ProductDetailUiState.Ready) -> Unit = {},
     onWhatsapp: (ProductDetailUiState.Ready) -> Unit = {},
-    onEnquiry: (ProductDetailUiState.Ready) -> Unit = {},
+    onAddToList: () -> Unit = {},
+    onOpenList: () -> Unit = {},
 ) {
     when (state) {
         ProductDetailUiState.Loading -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -151,16 +185,65 @@ internal fun ProductDetailContent(
             ProductDetailBody(state.product, state.category, Modifier.weight(1f))
             // Always in reach at the bottom, however long the page is.
             if (state.contact.any) {
-                Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                    ContactButtons(
-                        onCall = if (state.contact.call) { { onCall(state) } } else null,
-                        onWhatsapp = if (state.contact.whatsapp) { { onWhatsapp(state) } } else null,
-                        onEnquiry = if (state.contact.enquiry) { { onEnquiry(state) } } else null,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                    )
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 6.dp) {
+                    Row(
+                        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (state.contact.call) {
+                            SquareAction(Icons.Outlined.Call, ContactStrings.call, Brand.Navy) { onCall(state) }
+                        }
+                        if (state.contact.whatsapp) {
+                            SquareAction(Icons.AutoMirrored.Outlined.Chat, ContactStrings.whatsapp, Brand.OpenText) { onWhatsapp(state) }
+                        }
+                        if (state.contact.enquiry) {
+                            if (state.inList) {
+                                OutlinedButton(
+                                    onClick = onOpenList,
+                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.OpenText),
+                                ) {
+                                    Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        ProductStrings.onList.resolve() + " · " + CatalogueStrings.viewList.resolve(),
+                                        modifier = Modifier.padding(start = 6.dp),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            } else {
+                                Button(
+                                    onClick = onAddToList,
+                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                ) {
+                                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        CatalogueStrings.addToListLong.resolve(),
+                                        modifier = Modifier.padding(start = 6.dp),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+/** A square outlined button with just an icon (call, WhatsApp) beside the main action. */
+@Composable
+private fun SquareAction(icon: ImageVector, label: LocalizedText, tint: Color, onClick: () -> Unit) {
+    OutlinedIconButton(
+        onClick = onClick,
+        modifier = Modifier.size(52.dp),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Icon(icon, contentDescription = label.resolve(), tint = tint)
     }
 }
 
@@ -171,7 +254,7 @@ private fun ProductDetailBody(product: Product, category: Category?, modifier: M
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Photos(product.imageUrls)
+        Photos(product.imageUrls, product.art)
 
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             category?.let {
@@ -247,18 +330,18 @@ private fun ProductDetailBody(product: Product, category: Category?, modifier: M
     }
 }
 
-/** Swipeable photos with page dots; a neutral tile when there are none. */
+/** Swipeable photos with page dots; the product's drawn picture when there are none. */
 @Composable
-private fun Photos(urls: List<String>) {
+private fun Photos(urls: List<String>, art: ArtKind) {
     val shape = Modifier.fillMaxWidth().aspectRatio(4f / 3f)
     if (urls.size <= 1) {
-        ProductImage(urls.firstOrNull(), shape, iconSize = 56.dp)
+        ProductImage(urls.firstOrNull(), shape, iconSize = 70.dp, art = art)
         return
     }
     val pager = rememberPagerState { urls.size }
     Box {
         HorizontalPager(state = pager, modifier = shape) { page ->
-            ProductImage(urls[page], Modifier.fillMaxSize(), iconSize = 56.dp)
+            ProductImage(urls[page], Modifier.fillMaxSize(), iconSize = 70.dp, art = art)
         }
         Row(
             Modifier.align(Alignment.BottomCenter).padding(10.dp),

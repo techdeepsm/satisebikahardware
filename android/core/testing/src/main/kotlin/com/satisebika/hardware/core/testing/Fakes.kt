@@ -1,5 +1,9 @@
 package com.satisebika.hardware.core.testing
 
+import com.satisebika.hardware.core.domain.EnquiryListCodec
+import com.satisebika.hardware.core.domain.EnquiryListItem
+import com.satisebika.hardware.core.domain.EnquiryListRepository
+
 import com.satisebika.hardware.core.model.StoreSettingsDraft
 import com.satisebika.hardware.core.model.StoreSettings
 import com.satisebika.hardware.core.domain.AdminSettingsRepository
@@ -140,6 +144,31 @@ class FakeEnquiryRepository(var online: Boolean = true) : EnquiryRepository {
     override fun requestSend() {
         sendRequests++
     }
+}
+
+/** The enquiry list in memory. */
+class FakeEnquiryListRepository(initial: List<EnquiryListItem> = emptyList()) : EnquiryListRepository {
+    val state = MutableStateFlow(initial)
+    override val items = state
+    override suspend fun add(productId: String, quantity: Int) = state.update { EnquiryListCodec.add(it, productId, quantity) }
+    override suspend fun setQuantity(productId: String, quantity: Int) =
+        state.update { EnquiryListCodec.setQuantity(it, productId, quantity) }
+    override suspend fun clear() = state.update { emptyList() }
+}
+
+/** The shop's settings in memory, with this shop's real phone numbers by default. */
+class FakeStoreSettingsRepository(
+    initial: StoreSettings = StoreSettings(
+        name = com.satisebika.hardware.core.model.LocalizedText("সতীসেবিকা হার্ডওয়্যার", "Satisebika Hardware"),
+        tagline = com.satisebika.hardware.core.model.LocalizedText.Empty,
+        address = com.satisebika.hardware.core.model.LocalizedText("বিক্রমপুর, সিমলাপাল, বাঁকুড়া", "Bikrampur, Simlapal, Bankura"),
+        phone = "+918967547402",
+        whatsapp = "+918967547402",
+        weeklyHours = emptyMap(),
+    ),
+) : com.satisebika.hardware.core.domain.StoreSettingsRepository {
+    val state = MutableStateFlow(initial)
+    override fun observeSettings() = state
 }
 
 /** Admin sign-in without a server: [accounts] maps email to account, every password but "wrong" works. */
