@@ -1,7 +1,6 @@
 package com.satisebika.hardware.feature.adminproducts
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Inventory
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
@@ -75,26 +74,8 @@ class ProductsAdminFeature @Inject constructor(private val guard: AdminGuard) : 
     }
 }
 
-/** The stock tile: pick several products and mark them in stock, low or out. */
-class StockAdminFeature @Inject constructor(private val guard: AdminGuard) : AdminFeature {
-    override val flagKey = FeatureRegistry.ALWAYS_ON
-    override val route = Routes.ADMIN_STOCK
-    override val requiredPermission = Permissions.STOCK_EDIT
-    override val title = ProductsStrings.stockTitle
-    override val icon = Icons.Outlined.Inventory
-    override val order = 35
-
-    override fun NavGraphBuilder.register(navigator: AppNavigator) {
-        composable(Routes.ADMIN_STOCK) {
-            guard.RequirePermission(Permissions.STOCK_EDIT, navigator) { StockScreen() }
-        }
-    }
-}
-
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ProductsAdminModule {
     @Binds @IntoSet abstract fun products(impl: ProductsAdminFeature): AdminFeature
-
-    @Binds @IntoSet abstract fun stock(impl: StockAdminFeature): AdminFeature
 }

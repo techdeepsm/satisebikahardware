@@ -7,8 +7,6 @@ import com.satisebika.hardware.core.model.StockStatus
 
 internal object ProductsStrings {
     val title = tr("পণ্য", "Products")
-    val stockTitle = tr("স্টক", "Stock")
-    val stockSubtitle = tr("কয়েকটি পণ্য বেছে একসাথে স্টক বদলান", "Pick products and change their stock together")
     val searchHint = tr("নাম, ব্র্যান্ড বা ক্যাটাগরি", "Name, brand or category")
     val active = tr("চালু", "Active")
     val archived = tr("আর্কাইভ", "Archived")
@@ -76,12 +74,6 @@ internal object ProductsStrings {
 
     // Stock
     val allStock = tr("সব", "All")
-    val selectAll = tr("সব বাছুন", "Select all")
-    val clearSelection = tr("বাছাই মুছুন", "Clear")
-    fun selected(n: String) = tr("$n টি বাছা হয়েছে", "$n selected")
-    val setTo = tr("স্টক বদলে করুন:", "Set stock to:")
-    fun stockDone(n: String) = tr("$n টি পণ্যের স্টক বদলেছে", "Stock changed for $n products")
-    val pickFirst = tr("স্টক বদলাতে পণ্যে ট্যাপ করে বাছুন", "Tap products to pick them, then set their stock")
 
     fun stock(stock: StockStatus): LocalizedText = when (stock) {
         StockStatus.IN_STOCK -> tr("আছে", "In stock")

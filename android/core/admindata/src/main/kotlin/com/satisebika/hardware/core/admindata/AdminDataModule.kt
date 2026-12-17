@@ -4,6 +4,7 @@ import com.satisebika.hardware.core.domain.AdminActivityRepository
 import com.satisebika.hardware.core.domain.AdminCatalogueRepository
 import com.satisebika.hardware.core.domain.AdminContentRepository
 import com.satisebika.hardware.core.domain.AdminFeaturesRepository
+import com.satisebika.hardware.core.domain.AdminInventoryRepository
 import com.satisebika.hardware.core.domain.AdminSettingsRepository
 import com.satisebika.hardware.core.domain.AdminStaffRepository
 import com.satisebika.hardware.core.domain.AdminDashboardRepository
@@ -34,4 +35,6 @@ abstract class AdminDataModule {
     @Binds abstract fun staff(impl: SupabaseAdminStaffRepository): AdminStaffRepository
 
     @Binds abstract fun activity(impl: SupabaseAdminActivityRepository): AdminActivityRepository
+
+    @Binds abstract fun inventory(impl: SupabaseAdminInventoryRepository): AdminInventoryRepository
 }

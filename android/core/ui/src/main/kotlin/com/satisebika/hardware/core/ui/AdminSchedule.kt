@@ -98,6 +98,7 @@ private fun DateBox(
     onDate: (LocalDate?) -> Unit,
     enabled: Boolean,
     modifier: Modifier,
+    clearable: Boolean = true,
 ) {
     val language = LocalAppLanguage.current
     var picking by remember { mutableStateOf(false) }
@@ -107,7 +108,7 @@ private fun DateBox(
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(date?.let { formatDate(it, language) } ?: emptyText, style = MaterialTheme.typography.bodyLarge)
             }
-            if (date != null) {
+            if (date != null && clearable) {
                 IconButton(onClick = { onDate(null) }, enabled = enabled) {
                     Icon(Icons.Outlined.Close, contentDescription = ScheduleStrings.clear.resolve())
                 }
@@ -130,6 +131,18 @@ private fun DateBox(
             dismissButton = { TextButton(onClick = { picking = false }) { Text(AdminUiStrings.cancel.resolve()) } },
         ) { DatePicker(state = state) }
     }
+}
+
+/** A box that shows a day, such as a bill's date, and opens a calendar to change it. */
+@Composable
+fun AdminDateField(
+    label: String,
+    date: LocalDate,
+    onDate: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    DateBox(label, date, "", { picked -> if (picked != null) onDate(picked) }, enabled, modifier, clearable = false)
 }
 
 /** A small label for where a banner or notice stands. */

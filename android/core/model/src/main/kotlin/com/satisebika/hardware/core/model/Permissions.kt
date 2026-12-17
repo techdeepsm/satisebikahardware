@@ -19,15 +19,21 @@ object Permissions {
     const val ROLES_MANAGE = "roles.manage"
     const val FEATURES_MANAGE = "features.manage"
     const val AUDIT_VIEW = "audit.view"
+    const val SALES_CREATE = "sales.create"
+    const val PURCHASES_CREATE = "purchases.create"
+    const val REPORTS_VIEW = "reports.view"
+    const val CASH_MANAGE = "cash.manage"
 
     val ALL: Set<String> = setOf(
         DASHBOARD_VIEW, PRODUCTS_EDIT, PRODUCTS_ARCHIVE, STOCK_EDIT, CATEGORIES_EDIT, BANNERS_EDIT,
         HOME_EDIT, NOTICES_EDIT, PUSH_SEND, ENQUIRIES_VIEW, ENQUIRIES_MANAGE, ENQUIRIES_EXPORT,
         SETTINGS_EDIT, STAFF_MANAGE, ROLES_MANAGE, FEATURES_MANAGE, AUDIT_VIEW,
+        SALES_CREATE, PURCHASES_CREATE, REPORTS_VIEW, CASH_MANAGE,
     )
 
     /** Default "Staff" role. Owner gets [ALL]. Both are editable later in admin. */
     val STAFF_DEFAULT: Set<String> = setOf(
         DASHBOARD_VIEW, PRODUCTS_EDIT, STOCK_EDIT, ENQUIRIES_VIEW, ENQUIRIES_MANAGE,
+        SALES_CREATE, PURCHASES_CREATE,
     )
 }
