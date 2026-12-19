@@ -99,7 +99,7 @@ internal fun ActivityScreen(viewModel: ActivityViewModel = hiltViewModel()) {
 private fun ListFooter(state: ActivityUiState, onRetry: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         when {
-            state.loadingMore -> CircularProgressIndicator(color = Brand.Orange)
+            state.loadingMore -> CircularProgressIndicator(color = Brand.Blue)
             state.moreError != null -> TextButton(onClick = onRetry) { Text(ActivityStrings.loadMore.resolve()) }
             state.endReached -> Text(
                 ActivityStrings.end.resolve(),
@@ -119,8 +119,8 @@ private fun EntryRow(entry: AuditEntry, expanded: Boolean, onToggle: () -> Unit)
         AuditAction.UPDATE -> Icons.Outlined.Edit
         AuditAction.DELETE -> Icons.Outlined.DeleteOutline
     }
-    val tint = if (entry.action == AuditAction.DELETE) Brand.Closed else Brand.Navy
-    val container = if (entry.action == AuditAction.DELETE) Brand.ClosedTint else Brand.NavyTint
+    val tint = if (entry.action == AuditAction.DELETE) Brand.Closed else Brand.Blue
+    val container = if (entry.action == AuditAction.DELETE) Brand.ClosedTint else Brand.BlueTint
     BrandCard(Modifier.fillMaxWidth(), onClick = if (entry.changes.isNotEmpty()) onToggle else null) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(icon, tint = tint, container = container, size = 40.dp, iconSize = 20.dp)
@@ -141,7 +141,7 @@ private fun EntryRow(entry: AuditEntry, expanded: Boolean, onToggle: () -> Unit)
                     Text(
                         (if (expanded) ActivityStrings.hideChanges else ActivityStrings.showChanges).resolve(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = Brand.Orange,
+                        color = Brand.Blue,
                     )
                 }
                 if (expanded) {

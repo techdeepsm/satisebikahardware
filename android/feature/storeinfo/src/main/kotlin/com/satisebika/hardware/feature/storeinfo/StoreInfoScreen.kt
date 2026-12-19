@@ -87,8 +87,8 @@ private fun StoreInfoContent(state: StoreInfoUiState, viewModel: StoreInfoViewMo
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconBadge(
                     icon = Icons.Outlined.Storefront,
-                    tint = Brand.Navy,
-                    container = Brand.Gold,
+                    tint = Brand.Blue,
+                    container = Brand.Yellow,
                     size = 48.dp,
                     iconSize = 26.dp,
                 )

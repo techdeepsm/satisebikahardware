@@ -155,7 +155,7 @@ private fun BannerCarousel(banners: List<Banner>, onOpen: (Banner) -> Unit) {
                             .padding(horizontal = 3.dp)
                             .size(if (index == pager.currentPage) 8.dp else 6.dp)
                             .clip(CircleShape)
-                            .background(if (index == pager.currentPage) Brand.Orange else MaterialTheme.colorScheme.outlineVariant),
+                            .background(if (index == pager.currentPage) Brand.Blue else MaterialTheme.colorScheme.outlineVariant),
                     )
                 }
             }
@@ -165,7 +165,7 @@ private fun BannerCarousel(banners: List<Banner>, onOpen: (Banner) -> Unit) {
 
 private const val AUTO_ADVANCE_MS = 5_000L
 
-/** The navy welcome card: what the shop sells, a button to the products, and drawn stock. */
+/** The yellow welcome card: what the shop sells, a button to the products, and drawn stock. */
 @Composable
 private fun WelcomeHero(onBrowse: () -> Unit) {
     Box(
@@ -173,7 +173,7 @@ private fun WelcomeHero(onBrowse: () -> Unit) {
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(Brand.Navy, Brand.NavyLight)))
+            .background(Brand.Yellow)
             .heightIn(min = 168.dp),
     ) {
         Row(
@@ -189,17 +189,18 @@ private fun WelcomeHero(onBrowse: () -> Unit) {
         ) {
             Text(
                 HomeStrings.heroTitle.resolve(),
-                color = Color.White,
+                color = Brand.Ink,
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
                 HomeStrings.heroBody.resolve(),
-                color = Color.White.copy(alpha = 0.8f),
+                color = Brand.YellowText,
                 style = MaterialTheme.typography.bodySmall,
             )
             Button(
                 onClick = onBrowse,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Ink, contentColor = Color.White),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.padding(top = 4.dp).heightIn(min = 44.dp),
             ) {
                 Text(HomeStrings.heroButton.resolve())

@@ -71,7 +71,7 @@ class QuickContactRenderer @Inject constructor() : HomeSectionRenderer {
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     if (current.contact.call) {
-                        RoundAction(Icons.Outlined.Call, ContactStrings.call, Brand.Navy, Brand.NavyTint) {
+                        RoundAction(Icons.Outlined.Call, ContactStrings.call, Brand.Blue, Brand.BlueTint) {
                             viewModel.onCall(); launcher.call(settings.phone)
                         }
                     }
@@ -80,11 +80,11 @@ class QuickContactRenderer @Inject constructor() : HomeSectionRenderer {
                             viewModel.onWhatsapp(); launcher.whatsapp(settings.whatsapp, ContactStrings.whatsappMessage(language))
                         }
                     }
-                    RoundAction(Icons.Outlined.Directions, StoreInfoStrings.directions, Brand.OrangeDark, Brand.OrangeTint) {
+                    RoundAction(Icons.Outlined.Directions, StoreInfoStrings.directions, Brand.YellowText, Brand.YellowTint) {
                         launcher.map(settings, name, address)
                     }
                     if (current.contact.enquiry) {
-                        RoundAction(Icons.Outlined.EditNote, ContactStrings.enquiry, Brand.Navy, Brand.Gold.copy(alpha = 0.35f)) {
+                        RoundAction(Icons.Outlined.EditNote, ContactStrings.enquiry, Brand.Blue, Brand.YellowTint) {
                             navigator.openTab(Routes.ENQUIRY)
                         }
                     }

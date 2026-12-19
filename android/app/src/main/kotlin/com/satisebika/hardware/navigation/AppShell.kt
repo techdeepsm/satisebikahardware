@@ -1,13 +1,13 @@
 package com.satisebika.hardware.navigation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -48,6 +49,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.satisebika.hardware.core.designsystem.Brand
+import com.satisebika.hardware.core.designsystem.SatisebikaHeader
 import com.satisebika.hardware.core.designsystem.component.BrandLogo
 import com.satisebika.hardware.core.featureapi.AppNavigator
 import com.satisebika.hardware.core.featureapi.CustomerFeature
@@ -64,7 +66,7 @@ private val Back = tr("ফিরে যান", "Back")
 private val SwitchLanguage = tr("ইংরেজিতে দেখুন", "Show in Bengali")
 
 /**
- * The customer app frame: a white header with the shop's mark, and a bottom bar of tabs.
+ * The customer app frame: a blue header with the shop's mark, and a white bottom bar of tabs.
  * Everything in it (tabs, header actions, screens) comes from the feature registry;
  * nothing here names a feature module.
  */
@@ -99,6 +101,7 @@ fun AppShell(
                             Text(
                                 AppTitle.resolve(),
                                 style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -107,7 +110,7 @@ fun AppShell(
                                 Text(
                                     placeText,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = Brand.OnBlueMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -135,23 +138,22 @@ fun AppShell(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+                        containerColor = SatisebikaHeader.color,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White,
+                        actionIconContentColor = Color.White,
                     ),
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         },
         bottomBar = {
             // A bar with a single tab is pointless; it appears once a second tab feature is on.
             if (bottomBar.size >= 2 && onTab) {
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp) {
                     Column {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(
-                            Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp),
+                            Modifier.fillMaxWidth().navigationBarsPadding().height(68.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             bottomBar.forEach { feature ->
@@ -175,47 +177,51 @@ fun AppShell(
     }
 }
 
-/** One bottom-bar tab: an orange pill behind the icon when selected, and a count badge. */
+/** One bottom-bar tab: a blue bar along its top edge and blue label when selected, and a red count badge. */
 @Composable
 private fun RowScope.TabItem(feature: CustomerFeature, selected: Boolean, onClick: () -> Unit) {
     val entry = feature.bottomBar ?: return
     val language = LocalAppLanguage.current
     val badge = entry.badge?.collectAsState(initial = 0)?.value ?: 0
-    val color = if (selected) Brand.OrangeDark else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier
             .weight(1f)
-            .heightIn(min = 56.dp)
+            .fillMaxHeight()
             .selectable(selected = selected, onClick = onClick, role = Role.Tab),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
         Box(
             Modifier
-                .width(56.dp)
-                .height(30.dp)
-                .background(if (selected) Brand.OrangeTint else Color.Transparent, RoundedCornerShape(15.dp)),
-            contentAlignment = Alignment.Center,
+                .width(40.dp)
+                .height(3.dp)
+                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)),
+        )
+        Column(
+            Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             BadgedBox(
                 badge = {
                     if (badge > 0) {
-                        Badge(containerColor = Brand.Orange, contentColor = Color.White) {
+                        Badge(containerColor = Brand.Badge, contentColor = Color.White) {
                             Text(Formatting.digits(badge.coerceAtMost(99).toString(), language))
                         }
                     }
                 },
             ) {
-                Icon(entry.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                Icon(entry.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
             }
+            Text(
+                entry.label.resolve(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = color,
+                maxLines = 1,
+                modifier = Modifier.padding(top = 3.dp),
+            )
         }
-        Text(
-            entry.label.resolve(),
-            style = MaterialTheme.typography.labelMedium,
-            color = color,
-            maxLines = 1,
-            modifier = Modifier.padding(top = 2.dp),
-        )
     }
 }
 
@@ -233,10 +239,10 @@ private fun LanguageChip(onClick: () -> Unit) {
         Text(
             if (language == AppLanguage.BN) "EN" else "বাং",
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = Color.White,
             modifier = Modifier
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(10.dp))
+                .padding(horizontal = 11.dp, vertical = 6.dp),
         )
     }
 }

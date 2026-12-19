@@ -98,7 +98,7 @@ fun AdminHeader(
 @Composable
 fun AdminLoading(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = Brand.Orange)
+        CircularProgressIndicator(color = Brand.Blue)
     }
 }
 

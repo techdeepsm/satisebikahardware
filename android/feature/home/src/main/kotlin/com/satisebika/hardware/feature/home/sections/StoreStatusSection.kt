@@ -1,5 +1,12 @@
 package com.satisebika.hardware.feature.home.sections
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import com.satisebika.hardware.core.designsystem.LocalOnHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,7 +73,7 @@ class StoreStatusRenderer @Inject constructor() : HomeSectionRenderer {
     override fun Content(section: HomeSection, navigator: AppNavigator) {
         val viewModel: StoreStatusViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
-        state?.let { StoreStatusCard(it) }
+        state?.let { if (LocalOnHeader.current) StoreStatusStrip(it) else StoreStatusCard(it) }
     }
 }
 
@@ -124,6 +131,49 @@ internal fun StoreStatusCard(ui: StoreStatusUi) {
                 ui.settings.tagline.resolve(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** The open status as one line inside the blue header: a white pill, then when it changes. */
+@Composable
+internal fun StoreStatusStrip(ui: StoreStatusUi) {
+    val language = LocalAppLanguage.current
+    val zone = ZoneId.of(ui.settings.timeZone)
+    val status = ui.status
+    val open = status is OpenStatus.Open
+    val tint = if (open) Brand.Open else Brand.Closed
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.background(Color.White, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(8.dp).background(tint, CircleShape))
+                Text(
+                    if (status is OpenStatus.Closed) closedHead(status) else HomeStrings.open.resolve(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (open) Brand.OpenText else Brand.Closed,
+                )
+            }
+            val change = when (status) {
+                is OpenStatus.Open -> "${HomeStrings.closesAt.resolve()} ${time(status.closesAt, language)}"
+                is OpenStatus.Closed -> status.opensAt?.let { "${HomeStrings.opensAt.resolve()} ${time(it, language)}" }
+            }
+            if (change != null) {
+                Text(change, style = MaterialTheme.typography.bodySmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        val shifts = ui.settings.weeklyHours[ZonedDateTime.now(zone).dayOfWeek].orEmpty()
+        if (shifts.isNotEmpty()) {
+            Text(
+                "${HomeStrings.todayHours.resolve()}: " + shifts.joinToString(", ") {
+                    "${Formatting.time(it.start, language)} – ${Formatting.time(it.end, language)}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = Brand.OnBlueMuted,
             )
         }
     }

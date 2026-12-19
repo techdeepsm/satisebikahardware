@@ -104,8 +104,8 @@ internal fun RolesScreen(viewModel: RolesViewModel = hiltViewModel()) {
                     onClick = viewModel::openNew,
                     icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                     text = { Text(RolesStrings.add.resolve()) },
-                    containerColor = Brand.Orange,
-                    contentColor = Color.White,
+                    containerColor = Brand.Yellow,
+                    contentColor = Brand.Ink,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                 )
             }
@@ -139,7 +139,7 @@ private fun RoleRow(role: StaffRole, people: Int?, onClick: () -> Unit) {
     val language = LocalAppLanguage.current
     BrandCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBadge(Icons.Outlined.Badge, tint = Brand.Navy, container = Brand.NavyTint)
+            IconBadge(Icons.Outlined.Badge, tint = Brand.Blue, container = Brand.BlueTint)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(role.name.resolve(), style = MaterialTheme.typography.titleMedium)
                 val parts = buildList {
@@ -229,7 +229,7 @@ private fun RoleEditor(state: RolesUiState, viewModel: RolesViewModel) {
             Button(
                 onClick = viewModel::save,
                 enabled = !state.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
             ) { Text((if (state.saving) AdminUiStrings.saving else RolesStrings.saveRole).resolve()) }
         }
     }

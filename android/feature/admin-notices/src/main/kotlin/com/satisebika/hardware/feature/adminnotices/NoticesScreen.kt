@@ -125,8 +125,8 @@ internal fun NoticesScreen(viewModel: NoticesViewModel = hiltViewModel()) {
                 onClick = viewModel::openNew,
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                 text = { Text(NoticesStrings.add.resolve()) },
-                containerColor = Brand.Orange,
-                contentColor = Color.White,
+                containerColor = Brand.Yellow,
+                contentColor = Brand.Ink,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
@@ -289,7 +289,7 @@ private fun NoticeEditor(draft: NoticeDraft, state: NoticesUiState, viewModel: N
             Button(
                 onClick = viewModel::save,
                 enabled = !state.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
             ) { Text(if (state.saving) AdminUiStrings.saving.resolve() else NoticesStrings.saveNotice.resolve()) }
         }
     }

@@ -79,7 +79,7 @@ internal fun ExpensesScreen(viewModel: ExpensesViewModel = hiltViewModel()) {
                     actions = {
                         Button(
                             onClick = viewModel::openForm,
-                            colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                         ) {
                             Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
                             Text(CashStrings.add.resolve())
@@ -173,7 +173,7 @@ private fun ExpenseRow(expense: Expense, language: AppLanguage, deleting: Boolea
                     if (expense.paidFrom == PaidFrom.CASH) {
                         StatusPill(CashStrings.paidCash.resolve(), AdminColors.OrangeText, AdminColors.OrangeSoft)
                     } else {
-                        StatusPill(CashStrings.paidOther.resolve(), Brand.Navy, AdminColors.Page)
+                        StatusPill(CashStrings.paidOther.resolve(), Brand.Blue, AdminColors.Page)
                     }
                 }
                 expense.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 2) }
@@ -182,7 +182,7 @@ private fun ExpenseRow(expense: Expense, language: AppLanguage, deleting: Boolea
             }
             Text(moneyText(expense.amount, language), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             IconButton(onClick = onDelete, enabled = !deleting) {
-                Icon(Icons.Outlined.Delete, contentDescription = CashStrings.delete.resolve(), tint = AdminColors.Muted)
+                Icon(Icons.Outlined.Delete, contentDescription = CashStrings.delete.resolve(), tint = Brand.Muted)
             }
         }
     }
@@ -234,7 +234,7 @@ private fun ExpenseDialog(form: ExpenseForm, viewModel: ExpensesViewModel) {
             Button(
                 onClick = viewModel::saveForm,
                 enabled = !form.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
             ) { Text(CashStrings.save.resolve()) }
         },
         dismissButton = {

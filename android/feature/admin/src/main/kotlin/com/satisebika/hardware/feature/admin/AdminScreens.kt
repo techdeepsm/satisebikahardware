@@ -124,13 +124,13 @@ private fun SignInPage(onToggleLanguage: () -> Unit, content: @Composable () -> 
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(Brand.Navy)
+                .background(Brand.Blue)
                 .statusBarsPadding()
                 .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 64.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { LanguageButton(onToggleLanguage) }
-            BrandLogo(size = 64.dp, background = Brand.Gold, roof = Brand.Navy, letter = Brand.Navy)
+            BrandLogo(size = 64.dp, background = Brand.Yellow, roof = Brand.Blue, letter = Brand.Blue)
             Text(
                 AdminStrings.appName.resolve(),
                 style = MaterialTheme.typography.headlineSmall,
@@ -152,7 +152,7 @@ internal fun LanguageButton(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = AdminColors.NavyRaised,
+        color = AdminColors.BlueRaised,
         contentColor = Color.White,
         modifier = Modifier.heightIn(min = 40.dp),
     ) {
@@ -185,7 +185,7 @@ internal fun AdminPage(content: @Composable () -> Unit) {
 @Composable
 internal fun Loading() {
     Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = Brand.Orange)
+        CircularProgressIndicator(color = Brand.Blue)
     }
 }
 
@@ -201,7 +201,7 @@ private fun SignInContent(
     BrandCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(Icons.Outlined.Lock, tint = Brand.Gold, container = Brand.Navy, size = 48.dp, iconSize = 26.dp)
+                IconBadge(Icons.Outlined.Lock, tint = Brand.Yellow, container = Brand.Blue, size = 48.dp, iconSize = 26.dp)
                 Column {
                     Text(AdminStrings.signInTitle.resolve(), style = MaterialTheme.typography.titleLarge)
                     Text(
@@ -284,7 +284,7 @@ private fun CreateLoginContent(
     BrandCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(Icons.Outlined.PersonAdd, tint = Brand.Gold, container = Brand.Navy, size = 48.dp, iconSize = 26.dp)
+                IconBadge(Icons.Outlined.PersonAdd, tint = Brand.Yellow, container = Brand.Blue, size = 48.dp, iconSize = 26.dp)
                 Column {
                     Text(AdminStrings.createTitle.resolve(), style = MaterialTheme.typography.titleLarge)
                     Text(

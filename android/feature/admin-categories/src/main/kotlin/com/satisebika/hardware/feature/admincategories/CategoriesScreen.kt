@@ -117,8 +117,8 @@ internal fun CategoriesScreen(viewModel: CategoriesViewModel = hiltViewModel()) 
                 onClick = viewModel::openNew,
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                 text = { Text(CategoriesStrings.add.resolve()) },
-                containerColor = Brand.Orange,
-                contentColor = Color.White,
+                containerColor = Brand.Yellow,
+                contentColor = Brand.Ink,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
@@ -253,7 +253,7 @@ private fun CategoryEditor(draft: CategoryDraft, state: CategoriesUiState, viewM
             Button(
                 onClick = viewModel::save,
                 enabled = !state.saving && !state.uploading,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
             ) { Text(if (state.saving) AdminUiStrings.saving.resolve() else CategoriesStrings.saveCategory.resolve()) }
         }
     }

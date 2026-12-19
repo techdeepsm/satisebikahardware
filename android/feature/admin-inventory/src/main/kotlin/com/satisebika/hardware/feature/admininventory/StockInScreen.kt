@@ -123,7 +123,7 @@ internal fun StockInScreen(onDone: () -> Unit, viewModel: StockInViewModel = hil
                 Button(
                     onClick = viewModel::save,
                     enabled = !state.saving,
-                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text(if (state.saving) AdminUiStrings.saving.resolve() else InventoryStrings.save.resolve()) }
             }
@@ -263,7 +263,7 @@ private fun PaymentSection(state: StockInUiState, viewModel: StockInViewModel) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(InventoryStrings.total.resolve(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(moneyText(state.total, language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Brand.Navy)
+                Text(moneyText(state.total, language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Brand.Blue)
             }
             OutlinedTextField(
                 value = if (state.paidEdited) state.paid else InventoryRules.plain(state.total),

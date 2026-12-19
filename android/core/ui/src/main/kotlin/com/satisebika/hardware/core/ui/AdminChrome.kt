@@ -1,5 +1,6 @@
 package com.satisebika.hardware.core.ui
 
+import com.satisebika.hardware.core.designsystem.SatisebikaHeader
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -43,10 +44,12 @@ import com.satisebika.hardware.core.localisation.resolve
 
 /** Colours the admin screens share, matching the design. */
 object AdminColors {
-    val Muted = Color(0xFFAEB8CC)
-    val NavyRaised = Color(0xFF1F3157)
-    val Page = Color(0xFFF4F5F8)
-    val Line = Color(0xFFD5DAE3)
+    /** Second-line text on the blue header. */
+    val Muted = Color(0xFFD6E0FA)
+    /** A lighter blue panel on the blue header. */
+    val BlueRaised = Color(0xFF2E5FD9)
+    val Page = Color(0xFFF3F5F9)
+    val Line = Color(0xFFE1E6EF)
     val Green = Color(0xFF1B7A45)
     val GreenTint = Color(0xFFE3F4EA)
     val Red = Color(0xFFA3261B)
@@ -62,7 +65,7 @@ object AdminColors {
 }
 
 /**
- * The navy block at the top of an admin tab: a title, a short line under it, buttons on the
+ * The blue block at the top of an admin tab: a title, a short line under it, buttons on the
  * right and anything else (a search box) below. It reaches up behind the status bar.
  */
 @Composable
@@ -77,7 +80,7 @@ fun AdminHero(
     Column(
         modifier
             .fillMaxWidth()
-            .background(Brand.Navy)
+            .background(SatisebikaHeader.color)
             .statusBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -125,22 +128,22 @@ fun AdminSearchBox(value: String, onValueChange: (String) -> Unit, placeholder: 
             unfocusedContainerColor = Color.White,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            focusedTextColor = Brand.Navy,
-            unfocusedTextColor = Brand.Navy,
-            cursorColor = Brand.Orange,
+            focusedTextColor = Brand.Ink,
+            unfocusedTextColor = Brand.Ink,
+            cursorColor = Brand.Blue,
         ),
     )
 }
 
-/** A filter pill with an optional count: navy when chosen, white with a border when not. */
+/** A filter pill with an optional count: blue when chosen, white with a border when not. */
 @Composable
 fun AdminChip(label: String, selected: Boolean, onClick: () -> Unit, count: Int? = null) {
     val language = LocalAppLanguage.current
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(17.dp),
-        color = if (selected) Brand.Navy else Color.White,
-        contentColor = if (selected) Color.White else Brand.Navy,
+        color = if (selected) Brand.Blue else Color.White,
+        contentColor = if (selected) Color.White else Brand.Blue,
         border = if (selected) null else BorderStroke(1.dp, AdminColors.Line),
         modifier = Modifier.heightIn(min = 36.dp),
     ) {

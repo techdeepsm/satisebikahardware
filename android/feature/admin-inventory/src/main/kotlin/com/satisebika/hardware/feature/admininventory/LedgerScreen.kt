@@ -170,7 +170,7 @@ private fun Actions(item: InventoryItem, viewModel: LedgerViewModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = { viewModel.openAdjust(StockAdjustKind.COUNT) },
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) { Text(InventoryStrings.adjustTitle(StockAdjustKind.COUNT).resolve()) }
             OutlinedButton(onClick = viewModel::openSettings, modifier = Modifier.heightIn(min = 48.dp)) {

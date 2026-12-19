@@ -464,7 +464,7 @@ private fun ColoursCard(draft: StoreSettingsDraft, state: StoreSettingsUiState, 
                 ) {
                     Box(
                         Modifier.size(48.dp).clip(CircleShape).background(storeThemeSwatch(theme))
-                            .border(if (selected) 3.dp else 1.dp, if (selected) Brand.Orange else MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                            .border(if (selected) 3.dp else 1.dp, if (selected) Brand.Blue else MaterialTheme.colorScheme.outlineVariant, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (selected) Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White)
@@ -487,7 +487,7 @@ private fun SaveBar(state: StoreSettingsUiState, viewModel: StoreSettingsViewMod
                 Button(
                     onClick = viewModel::save,
                     enabled = !state.saving && !state.uploadingLogo,
-                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                 ) { Text(if (state.saving) AdminUiStrings.saving.resolve() else SettingsStrings.save.resolve()) }
             }
         }

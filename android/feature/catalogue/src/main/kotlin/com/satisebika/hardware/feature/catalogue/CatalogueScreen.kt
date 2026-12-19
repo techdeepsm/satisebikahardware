@@ -1,5 +1,9 @@
 package com.satisebika.hardware.feature.catalogue
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
+import com.satisebika.hardware.core.designsystem.SatisebikaHeader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -90,7 +94,15 @@ internal fun CatalogueContent(
 ) {
     Column(Modifier.fillMaxSize()) {
         if (state.showSearch) {
-            SearchField(state.query.text, state.focusSearch, onSearchChange)
+            // The search box sits on a blue band that carries on from the top bar.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(SatisebikaHeader.color, RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp))
+                    .padding(bottom = 14.dp),
+            ) {
+                SearchField(state.query.text, state.focusSearch, onSearchChange)
+            }
         }
         if (state.showFilters && state.categories.size > 1 && !state.browsing) {
             CategoryChips(state.categories, state.query.categoryId, onCategorySelected)
@@ -98,7 +110,7 @@ internal fun CatalogueContent(
         if (state.offline) {
             Tag(
                 CatalogueStrings.offline.resolve(),
-                container = Brand.Gold.copy(alpha = 0.35f),
+                container = Brand.YellowTint,
                 content = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
@@ -145,13 +157,23 @@ private fun SearchField(text: String, focusOnOpen: Boolean, onChange: (String) -
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            unfocusedContainerColor = Color.White,
+            focusedContainerColor = Color.White,
+            unfocusedBorderColor = Color.Transparent,
+            focusedBorderColor = Brand.Yellow,
+            focusedTextColor = Brand.Ink,
+            unfocusedTextColor = Brand.Ink,
+            focusedLeadingIconColor = Brand.Muted,
+            unfocusedLeadingIconColor = Brand.Muted,
+            focusedTrailingIconColor = Brand.Muted,
+            unfocusedTrailingIconColor = Brand.Muted,
+            focusedPlaceholderColor = Brand.Muted,
+            unfocusedPlaceholderColor = Brand.Muted,
+            cursorColor = Brand.Blue,
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp)
             .focusRequester(focusRequester)
             .testTag("catalogue_search"),
     )

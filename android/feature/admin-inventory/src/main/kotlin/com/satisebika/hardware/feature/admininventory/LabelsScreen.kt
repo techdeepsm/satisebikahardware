@@ -116,7 +116,7 @@ internal fun LabelsScreen(viewModel: LabelsViewModel = hiltViewModel()) {
                         Button(
                             onClick = { launcher.launch("labels-${LocalDate.now()}.pdf") },
                             enabled = state.labelCount > 0,
-                            colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         ) {
                             Text(InventoryStrings.makePdf(Formatting.digits(state.labelCount.toString(), language)).resolve())

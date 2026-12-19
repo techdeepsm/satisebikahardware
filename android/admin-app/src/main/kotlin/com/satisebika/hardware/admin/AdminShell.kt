@@ -106,7 +106,7 @@ fun AdminShell(
                     TopAppBar(
                         title = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                BrandLogo(size = 32.dp, background = Brand.Gold, roof = Brand.Navy, letter = Brand.Navy)
+                                BrandLogo(size = 32.dp, background = Brand.Yellow, roof = Brand.Blue, letter = Brand.Blue)
                                 Text(AdminTitle.resolve(), style = MaterialTheme.typography.titleMedium)
                             }
                         },
@@ -158,7 +158,7 @@ fun AdminShell(
 @Composable
 private fun RowScope.TabItem(tab: AdminTab, selected: Boolean, badge: Int, onClick: () -> Unit) {
     val language = LocalAppLanguage.current
-    val color = if (selected) Brand.OrangeDark else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (selected) Brand.BlueDark else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier
             .weight(1f)
@@ -171,13 +171,13 @@ private fun RowScope.TabItem(tab: AdminTab, selected: Boolean, badge: Int, onCli
             Modifier
                 .width(56.dp)
                 .height(30.dp)
-                .background(if (selected) Brand.OrangeTint else Color.Transparent, RoundedCornerShape(15.dp)),
+                .background(if (selected) Brand.BlueTint else Color.Transparent, RoundedCornerShape(15.dp)),
             contentAlignment = Alignment.Center,
         ) {
             BadgedBox(
                 badge = {
                     if (badge > 0) {
-                        Badge(containerColor = Brand.Orange, contentColor = Color.White) {
+                        Badge(containerColor = Brand.Badge, contentColor = Color.White) {
                             Text(Formatting.digits(badge.coerceAtMost(99).toString(), language))
                         }
                     }
