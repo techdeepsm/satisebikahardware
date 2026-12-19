@@ -1,12 +1,20 @@
 package com.satisebika.hardware.feature.home.sections
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.designsystem.ArtKind
 import com.satisebika.hardware.core.designsystem.ArtTile
-import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.designsystem.component.SectionTitle
 import com.satisebika.hardware.core.domain.CatalogueRepository
 import com.satisebika.hardware.core.featureapi.AppNavigator
@@ -68,44 +75,53 @@ class CategoryGridRenderer @Inject constructor() : HomeSectionRenderer {
     }
 }
 
-/** 3 columns on phones, 4 on large phones and small tablets, 6 on tablets. */
+/** Round category tiles: 4 a row on phones, 6 on large phones and small tablets, 8 on tablets. */
 @Composable
 internal fun CategoryGrid(tiles: List<CategoryTile>, onOpen: (String) -> Unit) {
     val language = LocalAppLanguage.current
     Column {
         SectionTitle(HomeStrings.categories.resolve())
-        BoxWithConstraints(Modifier.padding(horizontal = 16.dp)) {
+        BoxWithConstraints(Modifier.padding(horizontal = 12.dp)) {
             val columns = when {
-                maxWidth >= 840.dp -> 6
-                maxWidth >= 600.dp -> 4
-                else -> 3
+                maxWidth >= 840.dp -> 8
+                maxWidth >= 600.dp -> 6
+                else -> 4
             }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 tiles.chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         row.forEach { tile ->
-                            BrandCard(
-                                onClick = { onOpen(tile.category.id) },
-                                modifier = Modifier.weight(1f).heightIn(min = 112.dp),
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .clickable(role = Role.Button) { onOpen(tile.category.id) }
+                                    .padding(vertical = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Column(
-                                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    shadowElevation = 1.5.dp,
+                                    modifier = Modifier.size(68.dp),
                                 ) {
-                                    ArtTile(ArtKind.forCategory(tile.category.id), Modifier.size(56.dp), artSize = 42.dp, corner = 16.dp)
-                                    Text(
-                                        tile.category.name.resolve(),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                    Text(
-                                        Formatting.digits(tile.productCount.toString(), language) +
-                                            HomeStrings.productCountSuffix.resolve(),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    ArtTile(ArtKind.forCategory(tile.category.id), Modifier.fillMaxSize(), artSize = 40.dp, corner = 34.dp)
                                 }
+                                Text(
+                                    tile.category.name.resolve(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    Formatting.digits(tile.productCount.toString(), language) +
+                                        HomeStrings.productCountSuffix.resolve(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }

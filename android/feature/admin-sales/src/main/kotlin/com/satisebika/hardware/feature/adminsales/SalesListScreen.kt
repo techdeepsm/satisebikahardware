@@ -77,7 +77,7 @@ internal fun SalesListScreen(
                         if (state.canCreate) {
                             Button(
                                 onClick = onNew,
-                                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                             ) {
                                 Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
                                 Text(SalesStrings.newBill.resolve())
@@ -103,7 +103,7 @@ internal fun SalesListScreen(
             }
             item {
                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FigureCard(SalesStrings.salesTotal.resolve(), moneyText(state.total, language), Modifier.weight(1f), color = Brand.Navy)
+                    FigureCard(SalesStrings.salesTotal.resolve(), moneyText(state.total, language), Modifier.weight(1f), color = Brand.Blue)
                     FigureCard(SalesStrings.billCount.resolve(), Formatting.digits(state.bills.toString(), language), Modifier.weight(1f))
                 }
             }

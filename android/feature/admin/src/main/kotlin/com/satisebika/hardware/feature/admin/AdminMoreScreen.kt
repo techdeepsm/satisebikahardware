@@ -78,14 +78,14 @@ internal fun AdminMoreScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         Box(
-                            Modifier.size(48.dp).background(Brand.Navy, CircleShape),
+                            Modifier.size(48.dp).background(Brand.Blue, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 account.label.take(1).uppercase(),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
-                                color = Brand.Gold,
+                                color = Brand.Yellow,
                             )
                         }
                         Column(Modifier.weight(1f)) {
@@ -122,7 +122,7 @@ internal fun AdminMoreScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        IconBadge(Icons.Outlined.Translate, tint = Brand.Navy, container = Brand.NavyTint, size = 40.dp, iconSize = 20.dp)
+                        IconBadge(Icons.Outlined.Translate, tint = Brand.Blue, container = Brand.BlueTint, size = 40.dp, iconSize = 20.dp)
                         Column(Modifier.weight(1f)) {
                             Text(AdminStrings.language.resolve(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                             Text(
@@ -131,7 +131,7 @@ internal fun AdminMoreScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text(AdminStrings.switchLanguage.resolve(), style = MaterialTheme.typography.labelLarge, color = Brand.Orange)
+                        Text(AdminStrings.switchLanguage.resolve(), style = MaterialTheme.typography.labelLarge, color = Brand.Blue)
                     }
                 }
 

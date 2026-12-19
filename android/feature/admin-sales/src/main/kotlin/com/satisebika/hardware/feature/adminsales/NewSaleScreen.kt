@@ -149,7 +149,7 @@ internal fun NewSaleScreen(onDone: () -> Unit, viewModel: NewSaleViewModel = hil
                     Button(
                         onClick = viewModel::save,
                         enabled = !state.saving,
-                        colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     ) {
                         Text(
@@ -247,7 +247,7 @@ private fun TotalsSection(state: NewSaleUiState, viewModel: NewSaleViewModel) {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(SalesStrings.total.resolve(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(moneyText(state.total, language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Brand.Navy)
+                Text(moneyText(state.total, language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Brand.Blue)
             }
             Text(SalesStrings.payment.resolve(), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

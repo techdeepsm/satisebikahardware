@@ -93,7 +93,7 @@ internal fun CashScreen(viewModel: CashViewModel = hiltViewModel()) {
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             FigureCard(CashStrings.cashSales.resolve(), moneyText(day.cashSales, language), Modifier.weight(1f), color = AdminColors.Green)
-                            FigureCard(CashStrings.upiSales.resolve(), moneyText(day.upiSales, language), Modifier.weight(1f), color = Brand.Navy)
+                            FigureCard(CashStrings.upiSales.resolve(), moneyText(day.upiSales, language), Modifier.weight(1f), color = Brand.Blue)
                         }
                     }
                     item {
@@ -150,7 +150,7 @@ private fun CloseCard(state: CashUiState, viewModel: CashViewModel, language: Ap
                     state.expected?.let { moneyText(it, language) }.orEmpty(),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Brand.Navy,
+                    color = Brand.Blue,
                 )
             }
             HorizontalDivider(color = AdminColors.Line)
@@ -187,7 +187,7 @@ private fun CloseCard(state: CashUiState, viewModel: CashViewModel, language: Ap
             Button(
                 onClick = viewModel::close,
                 enabled = !state.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             ) {
                 Text(if (state.day?.close == null) CashStrings.closeDay.resolve() else CashStrings.updateClose.resolve())

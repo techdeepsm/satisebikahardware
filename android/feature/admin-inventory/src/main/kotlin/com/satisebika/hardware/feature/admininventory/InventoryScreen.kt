@@ -121,7 +121,7 @@ internal fun InventoryScreen(
                         if (state.canStockIn) {
                             Button(
                                 onClick = onStockIn,
-                                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                                 modifier = Modifier.heightIn(min = 48.dp),
                             ) { Text(InventoryStrings.stockIn.resolve()) }
                         }
@@ -245,7 +245,7 @@ private fun Summary(state: InventoryUiState) {
             )
         }
         state.stockValue?.let { value ->
-            FigureCard(InventoryStrings.stockValue.resolve(), moneyText(value, language), Modifier.fillMaxWidth(), color = Brand.Navy)
+            FigureCard(InventoryStrings.stockValue.resolve(), moneyText(value, language), Modifier.fillMaxWidth(), color = Brand.Blue)
         }
     }
 }

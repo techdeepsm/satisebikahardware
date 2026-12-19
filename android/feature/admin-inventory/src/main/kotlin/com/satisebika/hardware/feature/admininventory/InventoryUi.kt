@@ -43,7 +43,7 @@ internal fun qtyWithUnit(value: Double, item: InventoryItem): String {
 internal fun stockColors(item: InventoryItem): Pair<Color, Color> = when {
     InventoryUiState.isOut(item) -> AdminColors.Red to AdminColors.RedTint
     InventoryRules.isLow(item) -> AdminColors.OrangeText to AdminColors.OrangeSoft
-    !item.tracked -> AdminColors.Muted to AdminColors.Page
+    !item.tracked -> Color(0xFF5B6474) to AdminColors.Page
     else -> AdminColors.Green to AdminColors.GreenTint
 }
 

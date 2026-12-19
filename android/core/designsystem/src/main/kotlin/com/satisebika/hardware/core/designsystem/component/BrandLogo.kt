@@ -24,16 +24,16 @@ import androidx.compose.ui.unit.sp
 import com.satisebika.hardware.core.designsystem.Brand
 
 /**
- * The shop's mark: an orange roof over "স" on a rounded tile. The shop app uses navy,
- * the admin app gold, so the two launchers and headers are easy to tell apart.
+ * The shop's mark: a blue roof over "স" on a rounded yellow tile, which stands out on the
+ * blue header in both apps.
  */
 @Composable
 fun BrandLogo(
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
-    background: Color = Brand.Navy,
-    roof: Color = Brand.Orange,
-    letter: Color = Color.White,
+    background: Color = Brand.Yellow,
+    roof: Color = Brand.Blue,
+    letter: Color = Brand.Ink,
 ) {
     Box(
         modifier.size(size).background(background, RoundedCornerShape(size * 0.28f)),

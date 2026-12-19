@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Card
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -110,8 +111,8 @@ fun SkeletonBlock(modifier: Modifier = Modifier, height: Dp = 16.dp, color: Colo
 }
 
 /**
- * The standard content card: white surface, hairline border, 16dp corners, no heavy shadow.
- * Every list and Home block uses it so screens look like one family.
+ * The standard content card: a white surface with a soft shadow and 16dp corners (a hairline
+ * border in dark mode, where shadows don't show). Every list and Home block uses it.
  */
 @Composable
 fun BrandCard(
@@ -119,12 +120,14 @@ fun BrandCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
+    val elevation = CardDefaults.cardElevation(defaultElevation = if (dark) 0.dp else 1.5.dp, pressedElevation = 3.dp)
+    val border = if (dark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
     if (onClick != null) {
-        OutlinedCard(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.medium, colors = colors, border = border, content = content)
+        Card(onClick = onClick, modifier = modifier, shape = MaterialTheme.shapes.medium, colors = colors, elevation = elevation, border = border, content = content)
     } else {
-        OutlinedCard(modifier = modifier, shape = MaterialTheme.shapes.medium, colors = colors, border = border, content = content)
+        Card(modifier = modifier, shape = MaterialTheme.shapes.medium, colors = colors, elevation = elevation, border = border, content = content)
     }
 }
 

@@ -162,7 +162,7 @@ private fun MoneyCard(sale: Sale, canSeeProfit: Boolean, costMissing: Boolean, l
             if (sale.discount > 0.004) MoneyRow(SalesStrings.discount.resolve(), "− ${moneyText(sale.discount, language)}")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(SalesStrings.total.resolve(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(moneyText(sale.total, language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Brand.Navy)
+                Text(moneyText(sale.total, language), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Brand.Blue)
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (sale.cash > 0.004) MoneyRow(SalesStrings.paidCash.resolve(), moneyText(sale.cash, language))

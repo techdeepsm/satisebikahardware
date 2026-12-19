@@ -1,5 +1,7 @@
 package com.satisebika.hardware.feature.catalogue
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -191,40 +193,60 @@ internal fun ProductDetailContent(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (state.contact.call) {
-                            SquareAction(Icons.Outlined.Call, ContactStrings.call, Brand.Navy) { onCall(state) }
-                        }
                         if (state.contact.whatsapp) {
-                            SquareAction(Icons.AutoMirrored.Outlined.Chat, ContactStrings.whatsapp, Brand.OpenText) { onWhatsapp(state) }
+                            SquareAction(Icons.AutoMirrored.Outlined.Chat, ContactStrings.whatsapp, Brand.Open) { onWhatsapp(state) }
                         }
                         if (state.contact.enquiry) {
                             if (state.inList) {
                                 OutlinedButton(
                                     onClick = onOpenList,
                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.OpenText),
+                                    contentPadding = PaddingValues(horizontal = 10.dp),
                                 ) {
                                     Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Text(
-                                        ProductStrings.onList.resolve() + " · " + CatalogueStrings.viewList.resolve(),
+                                        CatalogueStrings.viewList.resolve(),
                                         modifier = Modifier.padding(start = 6.dp),
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             } else {
+                                // The yellow button is the one main action on every screen.
                                 Button(
                                     onClick = onAddToList,
                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
+                                    contentPadding = PaddingValues(horizontal = 10.dp),
                                 ) {
-                                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Text(
                                         CatalogueStrings.addToListLong.resolve(),
-                                        modifier = Modifier.padding(start = 6.dp),
+                                        fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
+                            }
+                        }
+                        if (state.contact.call) {
+                            Button(
+                                onClick = { onCall(state) },
+                                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp),
+                            ) {
+                                Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(
+                                    ContactStrings.call.resolve(),
+                                    modifier = Modifier.padding(start = 6.dp),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -271,8 +293,13 @@ private fun ProductDetailBody(product: Product, category: Category?, modifier: M
             if (product.visiblePrice == null) {
                 Text(
                     CatalogueStrings.askInShop.resolve(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                 )
             }
         }

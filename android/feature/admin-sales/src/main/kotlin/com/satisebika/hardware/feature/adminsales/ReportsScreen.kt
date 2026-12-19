@@ -150,7 +150,7 @@ internal fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
 private fun Figures(report: SalesReport, language: AppLanguage) {
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FigureCard(SalesStrings.salesTotal.resolve(), moneyText(report.sales, language), Modifier.weight(1f), color = Brand.Navy)
+            FigureCard(SalesStrings.salesTotal.resolve(), moneyText(report.sales, language), Modifier.weight(1f), color = Brand.Blue)
             FigureCard(SalesStrings.billCount.resolve(), Formatting.digits(report.bills.toString(), language), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -204,7 +204,7 @@ private fun DayBars(days: List<DayFigure>, language: AppLanguage) {
                             Modifier
                                 .fillMaxWidth()
                                 .fillMaxHeight(fraction.coerceAtLeast(0.02f))
-                                .background(if (day.sales > 0) Brand.Orange else AdminColors.Line, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
+                                .background(if (day.sales > 0) Brand.Blue else AdminColors.Line, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
                         )
                     }
                 }
@@ -231,7 +231,7 @@ private fun TopCard(report: SalesReport, language: AppLanguage) {
                         Text(
                             Formatting.digits("${index + 1}", language),
                             style = MaterialTheme.typography.titleSmall,
-                            color = Brand.Orange,
+                            color = Brand.Blue,
                             modifier = Modifier.padding(end = 10.dp),
                         )
                         Column(Modifier.weight(1f)) {

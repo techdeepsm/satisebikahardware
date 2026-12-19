@@ -1,5 +1,12 @@
 package com.satisebika.hardware.feature.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.CompositionLocalProvider
+import com.satisebika.hardware.core.designsystem.LocalOnHeader
+import com.satisebika.hardware.core.designsystem.SatisebikaHeader
+import com.satisebika.hardware.core.model.HomeSectionTypes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,16 +65,37 @@ internal fun HomeContent(
             onRefresh = onRefresh,
             modifier = Modifier.fillMaxSize(),
         ) {
+            // The search box and open status sit inside the blue header; the rest follow below it.
+            val (header, body) = state.blocks.partition { it.section.type in HeaderSections }
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("home_list"),
-                contentPadding = PaddingValues(vertical = 12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                items(state.blocks, key = { it.section.id }) { block ->
+                item(key = "header") { HomeHeader(header, navigator) }
+                items(body, key = { it.section.id }) { block ->
                     block.renderer.Content(block.section, navigator)
                 }
                 item(key = "footer") { HelpFooter(onWrite = { navigator.openTab(Routes.ENQUIRY) }) }
             }
+        }
+    }
+}
+
+private val HeaderSections = setOf(HomeSectionTypes.SEARCH_BAR, HomeSectionTypes.STORE_STATUS)
+
+/** The blue block that carries on from the top bar, with rounded bottom corners. */
+@Composable
+private fun HomeHeader(blocks: List<HomeBlock>, navigator: AppNavigator) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(SatisebikaHeader.color, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+            .padding(top = 4.dp, bottom = if (blocks.isEmpty()) 12.dp else 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CompositionLocalProvider(LocalOnHeader provides true) {
+            blocks.forEach { block -> block.renderer.Content(block.section, navigator) }
         }
     }
 }
@@ -85,7 +113,11 @@ private fun HelpFooter(onWrite: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(onClick = onWrite, modifier = Modifier.heightIn(min = 48.dp)) {
+            OutlinedButton(
+                onClick = onWrite,
+                modifier = Modifier.heightIn(min = 48.dp),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+            ) {
                 Text(HomeStrings.footerButton.resolve())
             }
         }

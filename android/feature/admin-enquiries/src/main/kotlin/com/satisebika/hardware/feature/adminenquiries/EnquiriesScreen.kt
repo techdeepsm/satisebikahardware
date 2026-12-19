@@ -213,10 +213,10 @@ private fun PeriodChips(selected: EnquiryPeriod, onSelect: (EnquiryPeriod) -> Un
         EnquiryPeriod.entries.forEach { period ->
             val on = selected == period
             TextButton(onClick = { onSelect(period) }, modifier = Modifier.heightIn(min = 40.dp)) {
-                if (on) Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = Brand.Orange)
+                if (on) Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = Brand.Blue)
                 Text(
                     EnquiriesStrings.period(period).resolve(),
-                    color = if (on) Brand.Orange else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (on) Brand.Blue else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                     modifier = Modifier.padding(start = if (on) 4.dp else 0.dp),
                 )
@@ -230,7 +230,7 @@ private data class StatusLook(val text: Color, val background: Color, val bar: C
 
 @Composable
 private fun look(status: EnquiryStatus): StatusLook = when (status) {
-    EnquiryStatus.NEW -> StatusLook(AdminColors.OrangeText, AdminColors.OrangeSoft, Brand.Orange)
+    EnquiryStatus.NEW -> StatusLook(AdminColors.OrangeText, AdminColors.OrangeSoft, Brand.Blue)
     EnquiryStatus.CONTACTED -> StatusLook(AdminColors.Green, AdminColors.GreenTint, AdminColors.Green)
     EnquiryStatus.CLOSED -> StatusLook(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceVariant, AdminColors.Line)
 }
@@ -297,8 +297,8 @@ private fun EnquiryCard(enquiry: AdminEnquiry, onClick: () -> Unit, onCall: () -
                         border = BorderStroke(1.dp, AdminColors.Line),
                         contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
-                        Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(18.dp), tint = Brand.Navy)
-                        Text(EnquiriesStrings.call.resolve(), color = Brand.Navy, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
+                        Icon(Icons.Outlined.Call, contentDescription = null, modifier = Modifier.size(18.dp), tint = Brand.Blue)
+                        Text(EnquiriesStrings.call.resolve(), color = Brand.Blue, modifier = Modifier.padding(start = 6.dp), maxLines = 1)
                     }
                     Button(
                         onClick = onWhatsapp,
@@ -364,12 +364,12 @@ private fun EnquiryDetail(enquiry: AdminEnquiry, state: EnquiriesUiState, viewMo
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Box(Modifier.size(52.dp).background(Brand.Navy, CircleShape), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(52.dp).background(Brand.Blue, CircleShape), contentAlignment = Alignment.Center) {
                                 Text(
                                     enquiry.name.trim().take(1).uppercase().ifEmpty { "?" },
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = Brand.Gold,
+                                    color = Brand.Yellow,
                                 )
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -400,7 +400,7 @@ private fun EnquiryDetail(enquiry: AdminEnquiry, state: EnquiriesUiState, viewMo
                     ItemsCard(enquiry, items)
 
                     note?.let {
-                        Surface(shape = RoundedCornerShape(14.dp), color = AdminColors.GoldTint, contentColor = Brand.Navy, modifier = Modifier.fillMaxWidth()) {
+                        Surface(shape = RoundedCornerShape(14.dp), color = AdminColors.GoldTint, contentColor = Brand.Blue, modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(EnquiriesStrings.customerMessage.resolve(), style = MaterialTheme.typography.labelMedium, color = AdminColors.GoldText)
                                 Text(it, style = MaterialTheme.typography.bodyLarge)
@@ -494,7 +494,7 @@ private fun ItemsCard(enquiry: AdminEnquiry, items: List<EnquiryItem>) {
                             "× ${Formatting.digits(item.quantity, language)}",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Brand.Navy,
+                            color = Brand.Blue,
                         )
                     }
                 }
@@ -524,7 +524,7 @@ private fun DetailActions(
                 shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, AdminColors.Line),
             ) {
-                Icon(Icons.Outlined.Call, contentDescription = EnquiriesStrings.call.resolve(), tint = Brand.Navy)
+                Icon(Icons.Outlined.Call, contentDescription = EnquiriesStrings.call.resolve(), tint = Brand.Blue)
             }
             Button(
                 onClick = onWhatsapp,
@@ -547,7 +547,7 @@ private fun DetailActions(
                     enabled = !saving,
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
                     contentPadding = PaddingValues(horizontal = 10.dp),
                 ) {
                     Text(

@@ -4,7 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import com.satisebika.hardware.core.model.StoreTheme
 
-/** The main colour of each preset, for both modes. Orange stays the accent in every preset. */
+/** The main colour of each preset, for both modes. Yellow stays the action colour in every preset. */
 private data class PresetColors(
     val primary: Color,
     val container: Color,
@@ -43,4 +43,7 @@ fun storeColorScheme(theme: StoreTheme, dark: Boolean): ColorScheme {
 }
 
 /** The colour shown on a preset's swatch in Store settings. */
-fun storeThemeSwatch(theme: StoreTheme): Color = preset(theme)?.primary ?: Brand.Navy
+fun storeThemeSwatch(theme: StoreTheme): Color = preset(theme)?.primary ?: Brand.Blue
+
+/** The solid header colour for the owner's preset; the same in light and dark mode. */
+fun storeHeaderColor(theme: StoreTheme): Color = preset(theme)?.primary ?: Brand.Blue

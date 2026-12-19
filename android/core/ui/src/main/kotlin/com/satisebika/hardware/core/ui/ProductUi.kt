@@ -1,5 +1,8 @@
 package com.satisebika.hardware.core.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -137,28 +140,31 @@ fun ProductCard(
     }
 }
 
-/** "+ Add to list", or a quiet "On your list" once it is there (tapping again adds one more). */
+/** "+ Add to list" as a blue outlined button, or a green "On your list" once it is there (tapping again adds one more). */
 @Composable
 fun AddToListButton(inList: Boolean, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     if (inList) {
-        OutlinedButton(
+        Button(
             onClick = onAdd,
             modifier = modifier.heightIn(min = 40.dp),
+            shape = RoundedCornerShape(10.dp),
             contentPadding = PaddingValues(horizontal = 8.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.OpenText),
+            colors = ButtonDefaults.buttonColors(containerColor = Brand.OpenTint, contentColor = Brand.OpenText),
         ) {
             Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp))
             Text(ProductStrings.onList.resolve(), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
         }
     } else {
-        Button(
+        OutlinedButton(
             onClick = onAdd,
             modifier = modifier.heightIn(min = 40.dp),
+            shape = RoundedCornerShape(10.dp),
             contentPadding = PaddingValues(horizontal = 8.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Brand.OrangeTint, contentColor = Brand.OrangeDark),
+            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
         ) {
             Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(ProductStrings.addToList.resolve(), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
+            Text(ProductStrings.addToList.resolve(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp), maxLines = 1)
         }
     }
 }
@@ -184,7 +190,7 @@ fun PriceText(product: Product, language: AppLanguage, modifier: Modifier = Modi
 fun StockTag(stock: StockStatus, modifier: Modifier = Modifier) {
     when (stock) {
         StockStatus.IN_STOCK -> Tag(ProductStrings.inStock.resolve(), Brand.OpenTint, Brand.OpenText, modifier)
-        StockStatus.LOW -> Tag(ProductStrings.lowStock.resolve(), Brand.Gold, Brand.NavyDark, modifier)
+        StockStatus.LOW -> Tag(ProductStrings.lowStock.resolve(), Brand.Yellow, Brand.Ink, modifier)
         StockStatus.OUT_OF_STOCK -> Tag(ProductStrings.outOfStock.resolve(), Brand.ClosedTint, Brand.Closed, modifier)
     }
 }

@@ -132,13 +132,13 @@ private fun DashboardHero(account: AdminAccount, stats: DashboardStats?, showsNu
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Brand.Navy)
+            .background(Brand.Blue)
             .statusBarsPadding()
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = if (showsNumbers) 60.dp else 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BrandLogo(size = 40.dp, background = Brand.Gold, roof = Brand.Navy, letter = Brand.Navy)
+            BrandLogo(size = 40.dp, background = Brand.Yellow, roof = Brand.Blue, letter = Brand.Blue)
             Column(Modifier.weight(1f)) {
                 Text(
                     AdminStrings.appName.resolve(),
@@ -183,8 +183,8 @@ private fun StatsCard(stats: DashboardStats, openInbox: (() -> Unit)?, openProdu
         BrandCard(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Stat(AdminStrings.statNew.resolve(), stats.enquiriesNew, AdminColors.OrangeText, Modifier.weight(1f), openInbox)
-                Stat(AdminStrings.statWaiting.resolve(), stats.enquiriesWaiting, Brand.Navy, Modifier.weight(1f), openInbox)
-                Stat(AdminStrings.statProducts.resolve(), stats.productsActive, Brand.Navy, Modifier.weight(1f), openProducts)
+                Stat(AdminStrings.statWaiting.resolve(), stats.enquiriesWaiting, Brand.Blue, Modifier.weight(1f), openInbox)
+                Stat(AdminStrings.statProducts.resolve(), stats.productsActive, Brand.Blue, Modifier.weight(1f), openProducts)
                 Stat(
                     AdminStrings.statLow.resolve(),
                     stats.productsLow + stats.productsOut,
@@ -291,13 +291,13 @@ private fun WeekChart(week: List<DayCount>) {
                                 .padding(top = 2.dp)
                                 .fillMaxWidth()
                                 .height((6 + 70 * fraction).dp)
-                                .background(if (today) Brand.Orange else Brand.Navy, RoundedCornerShape(6.dp)),
+                                .background(if (today) Brand.Yellow else Brand.BlueSoft, RoundedCornerShape(6.dp)),
                         )
                         Text(
                             name,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (today) FontWeight.Bold else FontWeight.Normal,
-                            color = if (today) Brand.Orange else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (today) Brand.Blue else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             modifier = Modifier.padding(top = 4.dp),
                         )
@@ -386,7 +386,7 @@ private fun ToolTile(tool: AdminFeature, modifier: Modifier, onClick: () -> Unit
 
 internal fun toolColors(route: String): Pair<Color, Color> = when (route) {
     Routes.ADMIN_ENQUIRIES -> AdminColors.OrangeText to AdminColors.OrangeSoft
-    Routes.ADMIN_PRODUCTS -> Brand.Navy to Brand.NavyTint
+    Routes.ADMIN_PRODUCTS -> Brand.Blue to Brand.BlueTint
     Routes.ADMIN_STOCK -> AdminColors.OrangeText to AdminColors.OrangeSoft
     Routes.ADMIN_CATEGORIES -> AdminColors.Blue to AdminColors.BlueTint
     Routes.ADMIN_BANNERS -> AdminColors.Purple to AdminColors.PurpleTint
@@ -395,7 +395,7 @@ internal fun toolColors(route: String): Pair<Color, Color> = when (route) {
     Routes.ADMIN_STAFF -> AdminColors.Blue to AdminColors.BlueTint
     Routes.ADMIN_ROLES -> AdminColors.Purple to AdminColors.PurpleTint
     Routes.ADMIN_ACTIVITY -> AdminColors.GoldText to AdminColors.GoldTint
-    else -> Brand.Navy to Brand.NavyTint
+    else -> Brand.Blue to Brand.BlueTint
 }
 
 @Composable
@@ -411,8 +411,8 @@ private fun LowStockCard(items: List<LowStockItem>, onOpenStock: (() -> Unit)?) 
                 )
                 if (onOpenStock != null && items.isNotEmpty()) {
                     TextButton(onClick = onOpenStock, modifier = Modifier.heightIn(min = 40.dp)) {
-                        Text(AdminStrings.updateStock.resolve(), color = Brand.Orange, fontWeight = FontWeight.Bold)
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Brand.Orange)
+                        Text(AdminStrings.updateStock.resolve(), color = Brand.Blue, fontWeight = FontWeight.Bold)
+                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Brand.Blue)
                     }
                 }
             }
@@ -467,7 +467,7 @@ private fun TopEnquired(stats: DashboardStats) {
                     Text(
                         AdminStrings.timesAsked(Formatting.digits(count.toString(), language)).resolve(),
                         style = MaterialTheme.typography.labelLarge,
-                        color = Brand.Orange,
+                        color = Brand.Blue,
                     )
                 }
             }

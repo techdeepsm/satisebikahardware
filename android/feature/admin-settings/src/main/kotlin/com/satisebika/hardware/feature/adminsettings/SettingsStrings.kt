@@ -58,7 +58,7 @@ internal object SettingsStrings {
     val english = tr("ইংরেজি", "English")
 
     val colours = tr("রং", "Colours")
-    val coloursHelp = tr("উপরের বার, বোতাম আর শিরোনামের রং। কমলা রং সব জায়গায় থাকে।", "The colour of top bars, buttons and headings. Orange stays as the accent.")
+    val coloursHelp = tr("উপরের বার, বোতাম আর শিরোনামের রং। হলুদ বোতাম সব জায়গায় থাকে।", "The colour of top bars, buttons and headings. Yellow buttons stay the same.")
 
     val save = tr("সেটিংস সেভ করুন", "Save settings")
     val savedDone = tr("সেটিংস সেভ হয়েছে", "Settings saved")

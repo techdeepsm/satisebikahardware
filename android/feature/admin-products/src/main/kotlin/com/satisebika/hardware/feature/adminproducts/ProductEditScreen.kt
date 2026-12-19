@@ -225,7 +225,7 @@ private fun PhotoSection(state: ProductEditUiState, onAdd: () -> Unit, onRemove:
                         Modifier
                             .size(104.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .then(if (index == 0) Modifier.border(2.dp, Brand.Orange, RoundedCornerShape(12.dp)) else Modifier),
+                            .then(if (index == 0) Modifier.border(2.dp, Brand.Blue, RoundedCornerShape(12.dp)) else Modifier),
                         iconSize = 28.dp,
                     )
                     PhotoButton(
@@ -258,7 +258,7 @@ private fun PhotoSection(state: ProductEditUiState, onAdd: () -> Unit, onRemove:
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, tint = Brand.Orange)
+                        Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, tint = Brand.Blue)
                         Text(ProductsStrings.addPhotos.resolve(), style = MaterialTheme.typography.labelMedium)
                     }
                 }
@@ -398,7 +398,7 @@ private fun SaveBar(state: ProductEditUiState, onSave: () -> Unit) {
             Button(
                 onClick = onSave,
                 enabled = !state.saving && state.uploading == 0,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
             ) {
                 Text(if (state.saving) AdminUiStrings.saving.resolve() else ProductsStrings.saveProduct.resolve())
             }

@@ -131,8 +131,8 @@ internal fun StaffScreen(viewModel: StaffViewModel = hiltViewModel()) {
                     onClick = viewModel::openAdd,
                     icon = { Icon(Icons.Outlined.PersonAdd, contentDescription = null) },
                     text = { Text(StaffStrings.add.resolve()) },
-                    containerColor = Brand.Orange,
-                    contentColor = Color.White,
+                    containerColor = Brand.Yellow,
+                    contentColor = Brand.Ink,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                 )
             }
@@ -197,8 +197,8 @@ private fun MemberRow(member: StaffMember, role: StaffRole?, isMe: Boolean, onCl
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(
                 Icons.Outlined.Person,
-                tint = if (member.active) Brand.Orange else MaterialTheme.colorScheme.onSurfaceVariant,
-                container = if (member.active) Brand.OrangeTint else MaterialTheme.colorScheme.surfaceVariant,
+                tint = if (member.active) Brand.Blue else MaterialTheme.colorScheme.onSurfaceVariant,
+                container = if (member.active) Brand.BlueTint else MaterialTheme.colorScheme.surfaceVariant,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val name = if (isMe) "${member.label} (${StaffStrings.you.resolve()})" else member.label
@@ -222,7 +222,7 @@ private fun MemberRow(member: StaffMember, role: StaffRole?, isMe: Boolean, onCl
 private fun InviteRow(invite: StaffInvite, role: StaffRole?, enabled: Boolean, onCancel: () -> Unit) {
     BrandCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconBadge(Icons.Outlined.HourglassTop, tint = Brand.Navy, container = MaterialTheme.colorScheme.surfaceVariant)
+            IconBadge(Icons.Outlined.HourglassTop, tint = Brand.Blue, container = MaterialTheme.colorScheme.surfaceVariant)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(invite.displayName.ifBlank { invite.login }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (invite.displayName.isNotBlank()) {
@@ -233,7 +233,7 @@ private fun InviteRow(invite: StaffInvite, role: StaffRole?, enabled: Boolean, o
                     Text(
                         "${StaffStrings.joinCode.resolve()}: ${code.chunked(3).joinToString(" ")}",
                         style = MaterialTheme.typography.titleSmall,
-                        color = Brand.Orange,
+                        color = Brand.Blue,
                     )
                 }
             }
@@ -313,7 +313,7 @@ private fun AddStaffSheet(state: StaffUiState, viewModel: StaffViewModel) {
             Button(
                 onClick = viewModel::submitAdd,
                 enabled = !state.saving,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
             ) { Text((if (state.saving) StaffStrings.adding else StaffStrings.addButton).resolve()) }
         }
     }
@@ -361,7 +361,7 @@ private fun EditStaffSheet(state: StaffUiState, viewModel: StaffViewModel) {
             Button(
                 onClick = viewModel::saveEdit,
                 enabled = !state.saving && !state.editLeavesNoManager,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
             ) { Text((if (state.saving) AdminUiStrings.saving else AdminUiStrings.save).resolve()) }
         }
     }

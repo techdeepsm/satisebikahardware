@@ -184,8 +184,8 @@ internal fun ProductsScreen(
                         onClick = onNew,
                         icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                         text = { Text(ProductsStrings.add.resolve()) },
-                        containerColor = Brand.Orange,
-                        contentColor = Color.White,
+                        containerColor = Brand.Yellow,
+                        contentColor = Brand.Ink,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                     )
                 }
@@ -233,7 +233,7 @@ private fun ProductRow(
                         Icon(
                             Icons.Filled.Star,
                             contentDescription = ProductsStrings.featured.resolve(),
-                            tint = Brand.Gold,
+                            tint = Brand.Yellow,
                             modifier = Modifier.size(18.dp),
                         )
                     }

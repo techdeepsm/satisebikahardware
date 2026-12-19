@@ -151,8 +151,8 @@ internal fun BannersScreen(viewModel: BannersViewModel = hiltViewModel()) {
                 onClick = viewModel::openNew,
                 icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                 text = { Text(BannersStrings.add.resolve()) },
-                containerColor = Brand.Orange,
-                contentColor = Color.White,
+                containerColor = Brand.Yellow,
+                contentColor = Brand.Ink,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
@@ -372,7 +372,7 @@ private fun BannerEditor(draft: BannerDraft, state: BannersUiState, viewModel: B
             Button(
                 onClick = viewModel::save,
                 enabled = !locked,
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.Orange, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Yellow, contentColor = Brand.Ink),
             ) { Text(if (state.saving) AdminUiStrings.saving.resolve() else BannersStrings.saveBanner.resolve()) }
         }
     }

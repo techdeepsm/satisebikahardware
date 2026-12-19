@@ -146,7 +146,7 @@ internal fun ListScreen(
                         Text(
                             Formatting.digits(rows.size.toString(), language) + EnquiryStrings.items.resolve(),
                             style = MaterialTheme.typography.labelLarge,
-                            color = Brand.OrangeDark,
+                            color = Brand.BlueDark,
                         )
                     }
                 }

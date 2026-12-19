@@ -1,5 +1,11 @@
 package com.satisebika.hardware.feature.catalogue
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import com.satisebika.hardware.core.designsystem.Brand
+import com.satisebika.hardware.core.designsystem.LocalOnHeader
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,24 +35,34 @@ class SearchBarRenderer @Inject constructor() : HomeSectionRenderer {
 
     @Composable
     override fun Content(section: HomeSection, navigator: AppNavigator) {
-        BrandCard(
-            onClick = { navigator.navigate("$CATALOGUE_ROUTE?$ARG_FOCUS=true") },
-            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-        ) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.Search,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
-                Text(
-                    CatalogueStrings.searchHint.resolve(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 10.dp),
-                )
+        val open = { navigator.navigate("$CATALOGUE_ROUTE?$ARG_FOCUS=true") }
+        if (LocalOnHeader.current) {
+            // Inside the blue header: a plain white box, no shadow.
+            Surface(
+                onClick = open,
+                shape = RoundedCornerShape(14.dp),
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 52.dp),
+            ) {
+                SearchRow(tint = Brand.Muted)
+            }
+        } else {
+            BrandCard(onClick = open, modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
+                SearchRow(tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+@Composable
+private fun SearchRow(tint: Color) {
+    Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.Search, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Text(
+            CatalogueStrings.searchHint.resolve(),
+            style = MaterialTheme.typography.bodyLarge,
+            color = tint,
+            modifier = Modifier.padding(start = 10.dp),
+        )
     }
 }
