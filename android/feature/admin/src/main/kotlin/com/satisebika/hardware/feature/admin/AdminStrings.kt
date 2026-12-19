@@ -99,6 +99,12 @@ internal object AdminStrings {
         "$count enquiries have waited over 3 hours",
     )
     val see = tr("দেখুন", "See")
+    val todaySales = tr("আজকের বিক্রি", "Today's sales")
+    fun billsToday(count: String) = tr("${count}টি বিল", "$count bills")
+    fun profitToday(amount: String) = tr("লাভ $amount", "Profit $amount")
+    val openReports = tr("রিপোর্ট", "Reports")
+    val newBill = tr("নতুন বিল", "New bill")
+    val answer = tr("উত্তর দিন", "Answer")
     val weekTitle = tr("জিজ্ঞাসা, এই সপ্তাহ", "Enquiries this week")
     fun weekTotal(count: String) = tr("মোট $count", "Total $count")
     val quickActions = tr("দ্রুত কাজ", "Quick actions")

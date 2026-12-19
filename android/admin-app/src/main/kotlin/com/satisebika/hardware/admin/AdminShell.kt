@@ -1,5 +1,8 @@
 package com.satisebika.hardware.admin
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.text.font.FontWeight
+import com.satisebika.hardware.core.designsystem.SatisebikaHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,7 +75,7 @@ private val MoreTab = AdminTab(Routes.ADMIN_MORE, tr("আরও", "More"), Icons
 
 /**
  * The admin app frame. Signed in, the four main screens have bottom tabs and draw their own
- * navy header; every other screen gets a white bar with a back button.
+ * blue header; every other screen gets a blue bar with a back button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,8 +109,8 @@ fun AdminShell(
                     TopAppBar(
                         title = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                BrandLogo(size = 32.dp, background = Brand.Yellow, roof = Brand.Blue, letter = Brand.Blue)
-                                Text(AdminTitle.resolve(), style = MaterialTheme.typography.titleMedium)
+                                BrandLogo(size = 32.dp)
+                                Text(AdminTitle.resolve(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                             }
                         },
                         navigationIcon = {
@@ -116,22 +119,21 @@ fun AdminShell(
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            titleContentColor = MaterialTheme.colorScheme.onSurface,
-                            navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                            containerColor = SatisebikaHeader.color,
+                            titleContentColor = Color.White,
+                            navigationIconContentColor = Color.White,
                         ),
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         },
         bottomBar = {
             if (showTabs) {
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp) {
                     Column {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         Row(
-                            Modifier.fillMaxWidth().navigationBarsPadding().height(72.dp),
+                            Modifier.fillMaxWidth().navigationBarsPadding().height(68.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             tabs.forEach { tab ->
@@ -154,25 +156,28 @@ fun AdminShell(
     }
 }
 
-/** One bottom tab: an orange pill behind the icon when selected, and a count badge. */
+/** One bottom tab: a blue bar along its top edge and blue label when selected, and a red count badge. */
 @Composable
 private fun RowScope.TabItem(tab: AdminTab, selected: Boolean, badge: Int, onClick: () -> Unit) {
     val language = LocalAppLanguage.current
-    val color = if (selected) Brand.BlueDark else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier
             .weight(1f)
-            .heightIn(min = 56.dp)
+            .fillMaxHeight()
             .selectable(selected = selected, onClick = onClick, role = Role.Tab),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
         Box(
             Modifier
-                .width(56.dp)
-                .height(30.dp)
-                .background(if (selected) Brand.BlueTint else Color.Transparent, RoundedCornerShape(15.dp)),
-            contentAlignment = Alignment.Center,
+                .width(40.dp)
+                .height(3.dp)
+                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)),
+        )
+        Column(
+            Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             BadgedBox(
                 badge = {
@@ -183,16 +188,17 @@ private fun RowScope.TabItem(tab: AdminTab, selected: Boolean, badge: Int, onCli
                     }
                 },
             ) {
-                Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
             }
+            Text(
+                tab.label.resolve(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = color,
+                maxLines = 1,
+                modifier = Modifier.padding(top = 3.dp),
+            )
         }
-        Text(
-            tab.label.resolve(),
-            style = MaterialTheme.typography.labelMedium,
-            color = color,
-            maxLines = 1,
-            modifier = Modifier.padding(top = 2.dp),
-        )
     }
 }
 

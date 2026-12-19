@@ -3,6 +3,7 @@ package com.satisebika.hardware.admin
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -25,7 +26,8 @@ class AdminActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { viewModel.uiState.value is AdminMainUiState.Loading }
-        enableEdgeToEdge()
+        // Every screen has a blue header behind the status bar, so its icons are always light.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
