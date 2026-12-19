@@ -1,5 +1,15 @@
 package com.satisebika.hardware.feature.admin
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.satisebika.hardware.core.designsystem.SatisebikaHeader
+import com.satisebika.hardware.core.model.Permissions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -64,7 +73,7 @@ import com.satisebika.hardware.core.ui.AdminLoading
 import com.satisebika.hardware.core.ui.StatusPill
 import java.time.DayOfWeek
 
-/** The admin app's first tab: today's numbers, the week, quick actions and low stock. */
+/** The admin app's first tab: today's sales and numbers, the week, quick actions and low stock. */
 @Composable
 internal fun DashboardContent(
     account: AdminAccount,
@@ -81,34 +90,35 @@ internal fun DashboardContent(
     val openInbox = opener(Routes.ADMIN_ENQUIRIES)
     val openProducts = opener(Routes.ADMIN_PRODUCTS)
     val openStock = opener(Routes.ADMIN_STOCK) ?: openProducts
+    val openReports = opener(Routes.ADMIN_REPORTS)
+    val canBill = Routes.ADMIN_SALES in routes && account.can(Permissions.SALES_CREATE)
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .verticalScroll(rememberScrollState()),
-    ) {
-        DashboardHero(account, stats, showsNumbers = dashboard !is DashboardUi.Hidden, onToggleLanguage)
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                when (dashboard) {
-                    DashboardUi.Hidden -> Spacer(Modifier.height(4.dp))
-                    DashboardUi.Loading -> Box(Modifier.offset(y = (-40).dp)) {
-                        BrandCard(Modifier.fillMaxWidth()) { AdminLoading() }
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            DashboardHero(account, stats, onToggleLanguage)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier
+                        .widthIn(max = 640.dp)
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (canBill) 96.dp else 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (account.can(Permissions.REPORTS_VIEW) && Routes.ADMIN_SALES in routes) {
+                        TodaySalesCard(refreshKey = dashboard, onOpenReports = openReports)
                     }
-                    is DashboardUi.Failed -> Box(Modifier.offset(y = (-40).dp)) {
-                        AdminErrorCard(dashboard.error, onRetry = onRetry)
+                    when (dashboard) {
+                        DashboardUi.Hidden -> Unit
+                        DashboardUi.Loading -> BrandCard(Modifier.fillMaxWidth()) { AdminLoading() }
+                        is DashboardUi.Failed -> AdminErrorCard(dashboard.error, onRetry = onRetry)
+                        is DashboardUi.Loaded -> StatsGrid(dashboard.stats, openInbox, openProducts, openStock)
                     }
-                    is DashboardUi.Loaded -> StatsCard(dashboard.stats, openInbox, openProducts, openStock)
-                }
-                if (stats != null) {
-                    Column(Modifier.offset(y = (-40).dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (stats != null) {
                         if (stats.enquiriesWaiting > 0) {
                             WaitingAlert(Formatting.digits(stats.enquiriesWaiting.toString(), language), openInbox)
                         }
@@ -116,34 +126,45 @@ internal fun DashboardContent(
                         QuickActions(tools, onOpenRoute)
                         LowStockCard(stats.lowStock, openStock)
                         TopEnquired(stats)
+                    } else {
+                        QuickActions(tools, onOpenRoute)
                     }
-                } else {
-                    QuickActions(tools, onOpenRoute)
-                    Spacer(Modifier.height(16.dp))
                 }
             }
+        }
+        if (canBill) {
+            // The yellow button is the one main action on the screen: start a bill from anywhere on the dashboard.
+            ExtendedFloatingActionButton(
+                onClick = { onOpenRoute("${Routes.ADMIN_SALES}/new") },
+                containerColor = Brand.Yellow,
+                contentColor = Brand.Ink,
+                shape = RoundedCornerShape(16.dp),
+                icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                text = { Text(AdminStrings.newBill.resolve(), fontWeight = FontWeight.ExtraBold) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun DashboardHero(account: AdminAccount, stats: DashboardStats?, showsNumbers: Boolean, onToggleLanguage: () -> Unit) {
+private fun DashboardHero(account: AdminAccount, stats: DashboardStats?, onToggleLanguage: () -> Unit) {
     val language = LocalAppLanguage.current
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Brand.Blue)
+            .background(SatisebikaHeader.color, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
             .statusBarsPadding()
-            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = if (showsNumbers) 60.dp else 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BrandLogo(size = 40.dp, background = Brand.Yellow, roof = Brand.Blue, letter = Brand.Blue)
+            BrandLogo(size = 40.dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     AdminStrings.appName.resolve(),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -168,7 +189,6 @@ private fun DashboardHero(account: AdminAccount, stats: DashboardStats?, showsNu
                 Text(
                     AdminStrings.newHeadline(Formatting.digits(stats.enquiriesNew.toString(), language), stats.enquiriesNew == 0).resolve(),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                     color = Color.White,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -177,47 +197,51 @@ private fun DashboardHero(account: AdminAccount, stats: DashboardStats?, showsNu
     }
 }
 
+/** Four number cards, two by two, each opening the screen it counts. */
 @Composable
-private fun StatsCard(stats: DashboardStats, openInbox: (() -> Unit)?, openProducts: (() -> Unit)?, openStock: (() -> Unit)?) {
-    Box(Modifier.offset(y = (-40).dp)) {
-        BrandCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Stat(AdminStrings.statNew.resolve(), stats.enquiriesNew, AdminColors.OrangeText, Modifier.weight(1f), openInbox)
-                Stat(AdminStrings.statWaiting.resolve(), stats.enquiriesWaiting, Brand.Blue, Modifier.weight(1f), openInbox)
-                Stat(AdminStrings.statProducts.resolve(), stats.productsActive, Brand.Blue, Modifier.weight(1f), openProducts)
-                Stat(
-                    AdminStrings.statLow.resolve(),
-                    stats.productsLow + stats.productsOut,
-                    AdminColors.Red,
-                    Modifier.weight(1f),
-                    openStock,
-                )
-            }
+private fun StatsGrid(stats: DashboardStats, openInbox: (() -> Unit)?, openProducts: (() -> Unit)?, openStock: (() -> Unit)?) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Stat(AdminStrings.statNew.resolve(), stats.enquiriesNew, Brand.Blue, AdminStrings.answer.resolve(), Modifier.weight(1f), openInbox)
+            Stat(AdminStrings.statWaiting.resolve(), stats.enquiriesWaiting, AdminColors.OrangeText, AdminStrings.see.resolve(), Modifier.weight(1f), openInbox)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Stat(AdminStrings.statProducts.resolve(), stats.productsActive, Brand.Ink, AdminStrings.see.resolve(), Modifier.weight(1f), openProducts)
+            Stat(
+                AdminStrings.statLow.resolve(),
+                stats.productsLow + stats.productsOut,
+                Brand.Closed,
+                AdminStrings.see.resolve(),
+                Modifier.weight(1f),
+                openStock,
+            )
         }
     }
 }
 
 @Composable
-private fun Stat(label: String, value: Int, color: Color, modifier: Modifier, onClick: (() -> Unit)?) {
+private fun Stat(label: String, value: Int, color: Color, link: String, modifier: Modifier, onClick: (() -> Unit)?) {
     val number = Formatting.digits(value.toString(), LocalAppLanguage.current)
-    Column(
-        modifier
-            .heightIn(min = 72.dp)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .clearAndSetSemantics { contentDescription = "$label: $number" }
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(number, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = color)
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
+    BrandCard(modifier, onClick = onClick) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clearAndSetSemantics { contentDescription = "$label: $number" }
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(number, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = color)
+            if (onClick != null) {
+                Text("$link ›", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
+            }
+        }
     }
 }
 
@@ -250,58 +274,82 @@ private fun WaitingAlert(count: String, onOpen: (() -> Unit)?) {
     }
 }
 
+/** Enquiries on each of the last seven days as a line, today marked with a dot. */
 @Composable
 private fun WeekChart(week: List<DayCount>) {
     val language = LocalAppLanguage.current
     val total = week.sumOf { it.count }
     val most = week.maxOf { it.count }.coerceAtLeast(1)
+    val line = Brand.Blue
+    val fill = Brand.Blue.copy(alpha = 0.10f)
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val description = week.joinToString(", ") {
+        "${dayName(it.date.dayOfWeek, language)}: ${Formatting.digits(it.count.toString(), language)}"
+    }
     BrandCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     AdminStrings.weekTitle.resolve(),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 Text(
                     AdminStrings.weekTotal(Formatting.digits(total.toString(), language)).resolve(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = AdminColors.Green,
+                    color = Brand.Blue,
                 )
             }
-            Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(110.dp)
+                    .clearAndSetSemantics { contentDescription = description },
+            ) {
+                val w = size.width
+                val h = size.height
+                val top = 8.dp.toPx()
+                val bottom = h - 6.dp.toPx()
+                for (i in 0..2) {
+                    val y = top + (bottom - top) * i / 2f
+                    drawLine(grid, Offset(0f, y), Offset(w, y), strokeWidth = 1.dp.toPx())
+                }
+                val step = if (week.size > 1) w / (week.size - 1) else 0f
+                val points = week.mapIndexed { index, day ->
+                    Offset(index * step, bottom - (bottom - top) * day.count / most.toFloat())
+                }
+                val path = Path().apply {
+                    points.forEachIndexed { index, point -> if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y) }
+                }
+                val area = Path().apply {
+                    addPath(path)
+                    lineTo(points.last().x, bottom)
+                    lineTo(points.first().x, bottom)
+                    close()
+                }
+                drawPath(area, fill)
+                drawPath(path, line, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawCircle(Color.White, radius = 6.dp.toPx(), center = points.last())
+                drawCircle(line, radius = 4.dp.toPx(), center = points.last())
+            }
+            Row(Modifier.fillMaxWidth()) {
                 week.forEachIndexed { index, day ->
                     val today = index == week.lastIndex
-                    val number = Formatting.digits(day.count.toString(), language)
-                    val name = dayName(day.date.dayOfWeek, language)
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clearAndSetSemantics { contentDescription = "$name: $number" },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom,
-                    ) {
-                        Text(number, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        val fraction = day.count.toFloat() / most
-                        Box(
-                            Modifier
-                                .padding(top = 2.dp)
-                                .fillMaxWidth()
-                                .height((6 + 70 * fraction).dp)
-                                .background(if (today) Brand.Yellow else Brand.BlueSoft, RoundedCornerShape(6.dp)),
-                        )
-                        Text(
-                            name,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (today) FontWeight.Bold else FontWeight.Normal,
-                            color = if (today) Brand.Blue else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
+                    Text(
+                        dayName(day.date.dayOfWeek, language),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (today) FontWeight.Bold else FontWeight.Normal,
+                        color = if (today) Brand.Blue else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = when (index) {
+                            0 -> TextAlign.Start
+                            week.lastIndex -> TextAlign.End
+                            else -> TextAlign.Center
+                        },
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
