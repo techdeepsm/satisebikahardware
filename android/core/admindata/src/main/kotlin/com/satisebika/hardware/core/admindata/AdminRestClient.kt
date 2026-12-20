@@ -4,6 +4,7 @@ import com.satisebika.hardware.core.data.remote.SupabaseConfig
 import com.satisebika.hardware.core.domain.AdminAuthRepository
 import com.satisebika.hardware.core.model.AdminError
 import com.satisebika.hardware.core.model.AdminResult
+import com.satisebika.hardware.core.model.AdminSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,6 +26,9 @@ import javax.inject.Singleton
  * Talks to Supabase as the signed-in admin. Every request carries the admin's access token,
  * so row level security on the server decides what is allowed; this class only turns the
  * answers into [AdminResult]s the screens can explain.
+ *
+ * The demo login works in the `demo` schema and the `demo-media` photo bucket instead of the
+ * real shop's, so nothing it does reaches the real shop or the customer app.
  */
 @Singleton
 class AdminRestClient @Inject constructor(
@@ -62,17 +66,24 @@ class AdminRestClient @Inject constructor(
     suspend fun rpc(function: String, body: String = "{}"): AdminResult<String> =
         call("POST", "$base/rest/v1/rpc/$function", body.toRequestBody(JSON))
 
+    /** True while the demo login is signed in. */
+    val isDemo: Boolean
+        get() = (auth.session.value as? AdminSession.SignedIn)?.account?.isDemo == true
+
     /** Uploads a file to Supabase Storage and returns its public address. */
     suspend fun upload(bucket: String, objectPath: String, bytes: ByteArray, contentType: String): AdminResult<String> {
+        val demo = isDemo
+        val target = if (demo) "$DEMO_PREFIX$bucket" else bucket
         val result = call(
             "POST",
-            "$base/storage/v1/object/$bucket/$objectPath",
+            "$base/storage/v1/object/$target/$objectPath",
             bytes.toRequestBody(contentType.toMediaType()),
             extraHeaders = mapOf("x-upsert" to "true", "cache-control" to "31536000"),
             client = uploads,
+            demo = demo,
         )
         return when (result) {
-            is AdminResult.Ok -> AdminResult.Ok("$base/storage/v1/object/public/$bucket/$objectPath")
+            is AdminResult.Ok -> AdminResult.Ok("$base/storage/v1/object/public/$target/$objectPath")
             is AdminResult.Failed -> result
         }
     }
@@ -84,8 +95,15 @@ class AdminRestClient @Inject constructor(
         prefer: String? = null,
         extraHeaders: Map<String, String> = emptyMap(),
         client: OkHttpClient = http,
+        demo: Boolean = isDemo,
     ): AdminResult<String> {
         val token = auth.accessToken() ?: return AdminResult.Failed(AdminError.SIGNED_OUT)
+        // The schema headers only mean something to the database API, not to Storage.
+        val schemaHeaders = if (demo && "/rest/v1/" in url) {
+            mapOf("Accept-Profile" to DEMO_SCHEMA, "Content-Profile" to DEMO_SCHEMA)
+        } else {
+            emptyMap()
+        }
         return withContext(Dispatchers.IO) {
             try {
                 val request = Request.Builder()
@@ -95,6 +113,7 @@ class AdminRestClient @Inject constructor(
                     .header("Accept", "application/json")
                     .apply { prefer?.let { header("Prefer", it) } }
                     .apply { extraHeaders.forEach { (k, v) -> header(k, v) } }
+                    .apply { schemaHeaders.forEach { (k, v) -> header(k, v) } }
                     .method(method, body)
                     .build()
                 client.newCall(request).execute().use { response ->
@@ -134,5 +153,7 @@ class AdminRestClient @Inject constructor(
         val JSON = "application/json".toMediaType()
         const val CALL_TIMEOUT_SECONDS = 20L
         const val UPLOAD_TIMEOUT_SECONDS = 90L
+        const val DEMO_SCHEMA = "demo"
+        const val DEMO_PREFIX = "demo-"
     }
 }

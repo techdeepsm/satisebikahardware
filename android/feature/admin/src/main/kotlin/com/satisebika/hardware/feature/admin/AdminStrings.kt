@@ -115,6 +115,22 @@ internal object AdminStrings {
     val allGood = tr("সব পণ্যের স্টক ঠিক আছে।", "Every product has enough stock.")
 
     val moreTitle = tr("আরও", "More")
+
+    val demoTitle = tr("ডেমো লগইন", "Demo login")
+    val demoBody = tr(
+        "এখানে সব কিছু নমুনা তথ্য। যা বদলাবেন তা আসল দোকান বা গ্রাহকের অ্যাপে দেখা যাবে না।",
+        "Everything here is sample data. Nothing you change shows in the real shop or the customer app.",
+    )
+    val demoReset = tr("ডেমোর তথ্য নতুন করে সাজান", "Reset demo data")
+    val demoResetWorking = tr("নতুন করে সাজানো হচ্ছে…", "Resetting…")
+    val demoResetDone = tr("ডেমো আবার নতুনের মতো, এক মাসের নমুনা বিক্রি সহ।", "The demo is fresh again, with a month of sample sales.")
+    val demoResetFailed = tr("এখন করা গেল না। আবার চেষ্টা করুন।", "That didn't work just now. Please try again.")
+    val demoResetQuestion = tr("ডেমোর তথ্য নতুন করে সাজাবেন?", "Reset the demo data?")
+    val demoResetExplain = tr(
+        "ডেমোতে যা যোগ বা বদল করা হয়েছে সব মুছে নতুন নমুনা তথ্য বসবে। আসল দোকানের কিছু বদলাবে না।",
+        "Everything added or changed in the demo is cleared and fresh sample data is filled in. Nothing in the real shop changes.",
+    )
+    val cancel = tr("বাতিল", "Cancel")
     val allTools = tr("সব টুল", "All tools")
     val language = tr("ভাষা", "Language")
     val languageValue = tr("বাংলা", "English")

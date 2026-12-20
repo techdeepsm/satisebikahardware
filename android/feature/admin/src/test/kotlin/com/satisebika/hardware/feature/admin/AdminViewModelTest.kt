@@ -50,7 +50,8 @@ class AdminViewModelTest {
         roleName = LocalizedText("কর্মী", "Staff"),
         permissions = Permissions.STAFF_DEFAULT,
     )
-    private val auth = FakeAdminAuthRepository(mapOf("staff@shop.in" to staff))
+    private val demo = staff.copy(userId = "u9", email = "u.demo@login.satisebika.invalid", isDemo = true)
+    private val auth = FakeAdminAuthRepository(mapOf("staff@shop.in" to staff, "u.demo@login.satisebika.invalid" to demo))
     private val analytics = RecordingAnalyticsTracker()
     private val registry = FeatureRegistry(
         customer = emptySet(),
@@ -126,6 +127,25 @@ class AdminViewModelTest {
         vm.signOut()
 
         assertEquals(AdminUiState.SignedOut, vm.state.first { it !is AdminUiState.SignedIn && it !is AdminUiState.Restoring })
+    }
+
+    @Test
+    fun `only the demo login can reset the demo data`() {
+        val vm = signedInViewModel()
+        vm.askResetDemo()
+        vm.resetDemo()
+        assertEquals(0, dashboard.resets)
+
+        vm.signOut()
+        vm.onEmailChange("u.demo@login.satisebika.invalid")
+        vm.onPasswordChange("secret")
+        vm.signIn()
+        vm.askResetDemo()
+        assertEquals(DemoReset.CONFIRMING, vm.demoReset.value)
+        vm.resetDemo()
+
+        assertEquals(1, dashboard.resets)
+        assertEquals(DemoReset.DONE, vm.demoReset.value)
     }
 
     @Test

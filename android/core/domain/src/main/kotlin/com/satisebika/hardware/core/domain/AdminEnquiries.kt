@@ -23,6 +23,12 @@ interface AdminEnquiryRepository {
 
 interface AdminDashboardRepository {
     suspend fun load(): AdminResult<DashboardStats>
+
+    /**
+     * Demo login only: empties the demo space and fills it with a fresh month of sample data.
+     * The real shop is never touched; the server refuses this for everyone else.
+     */
+    suspend fun resetDemo(): AdminResult<Unit>
 }
 
 object AdminEnquiryRules {

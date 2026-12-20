@@ -228,6 +228,12 @@ class FakeAdminDashboardRepository(
 
     override suspend fun load(): AdminResult<DashboardStats> = result.also { loads++ }
 
+    var resetResult: AdminResult<Unit> = AdminResult.Ok(Unit)
+    var resets = 0
+        private set
+
+    override suspend fun resetDemo(): AdminResult<Unit> = resetResult.also { resets++ }
+
     companion object {
         val SAMPLE_DASHBOARD = DashboardStats(
             enquiriesToday = 2,

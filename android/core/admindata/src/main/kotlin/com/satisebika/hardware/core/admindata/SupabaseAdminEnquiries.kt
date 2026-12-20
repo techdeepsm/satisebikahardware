@@ -145,6 +145,15 @@ internal data class DashboardDto(
 class SupabaseAdminDashboardRepository @Inject constructor(
     private val rest: AdminRestClient,
 ) : AdminDashboardRepository {
+    override suspend fun resetDemo(): AdminResult<Unit> {
+        // Only ever asked of the demo space, so a real admin can't call it by mistake.
+        if (!rest.isDemo) return AdminResult.Failed(AdminError.NOT_ALLOWED)
+        return when (val result = rest.rpc("reset_demo")) {
+            is AdminResult.Ok -> AdminResult.Ok(Unit)
+            is AdminResult.Failed -> result
+        }
+    }
+
     override suspend fun load(): AdminResult<DashboardStats> = when (val result = rest.rpc("admin_dashboard")) {
         is AdminResult.Failed -> result
         is AdminResult.Ok -> runCatching { rest.json.decodeFromString(DashboardDto.serializer(), result.value) }
