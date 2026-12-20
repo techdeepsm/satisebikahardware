@@ -19,6 +19,7 @@ shop data. Nothing it does reaches the real shop or the customer app.
 ## Making the demo login
 
 1. Supabase dashboard → Authentication → Users → Add user → Create new user.
+   (To change the password later, delete that user and make it again; the demo is set up afresh.)
 2. Email: `u.demo@login.satisebika.invalid`, a password of your choice, and tick
    **Auto Confirm User**.
 3. In the admin app, sign in with the username `demo` and that password.
