@@ -16,8 +16,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -114,6 +118,24 @@ internal fun AdminMoreScreen(
                     }
                 }
 
+                if (account.isDemo) {
+                    val reset by viewModel.demoReset.collectAsStateWithLifecycle()
+                    DemoCard(reset, onReset = viewModel::askResetDemo)
+                    if (reset == DemoReset.CONFIRMING) {
+                        AlertDialog(
+                            onDismissRequest = viewModel::dismissResetDemo,
+                            title = { Text(AdminStrings.demoResetQuestion.resolve()) },
+                            text = { Text(AdminStrings.demoResetExplain.resolve()) },
+                            confirmButton = {
+                                TextButton(onClick = viewModel::resetDemo) { Text(AdminStrings.demoReset.resolve()) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = viewModel::dismissResetDemo) { Text(AdminStrings.cancel.resolve()) }
+                            },
+                        )
+                    }
+                }
+
                 QuickActions(session.tools, navigator::navigate, title = AdminStrings.allTools.resolve(), skipTabs = false)
 
                 BrandCard(Modifier.fillMaxWidth(), onClick = { language.toggle(current) }) {
@@ -142,6 +164,42 @@ internal fun AdminMoreScreen(
                     Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null)
                     Text(AdminStrings.signOut.resolve(), modifier = Modifier.padding(start = 8.dp))
                 }
+            }
+        }
+    }
+}
+
+/** Shown only to the demo login: says the data is sample data, and lets it be set up afresh. */
+@Composable
+private fun DemoCard(reset: DemoReset, onReset: () -> Unit) {
+    BrandCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconBadge(Icons.Outlined.Science, tint = Brand.YellowText, container = Brand.YellowTint, size = 40.dp, iconSize = 20.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(AdminStrings.demoTitle.resolve(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(
+                        AdminStrings.demoBody.resolve(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            when (reset) {
+                DemoReset.DONE -> Text(AdminStrings.demoResetDone.resolve(), style = MaterialTheme.typography.bodySmall, color = Brand.OpenText)
+                DemoReset.FAILED -> Text(AdminStrings.demoResetFailed.resolve(), style = MaterialTheme.typography.bodySmall, color = Brand.Closed)
+                else -> Unit
+            }
+            OutlinedButton(
+                onClick = onReset,
+                enabled = reset != DemoReset.WORKING,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Icon(Icons.Outlined.RestartAlt, contentDescription = null)
+                Text(
+                    if (reset == DemoReset.WORKING) AdminStrings.demoResetWorking.resolve() else AdminStrings.demoReset.resolve(),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
         }
     }

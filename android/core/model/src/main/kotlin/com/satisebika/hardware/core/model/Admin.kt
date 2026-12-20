@@ -7,6 +7,11 @@ data class AdminAccount(
     val displayName: String,
     val roleName: LocalizedText,
     val permissions: Set<String>,
+    /**
+     * True for the demo login: it works in a separate demo copy of the shop's data, so what it
+     * does never reaches the real shop or the customer app.
+     */
+    val isDemo: Boolean = false,
 ) {
     fun can(permission: String): Boolean = permission in permissions
 

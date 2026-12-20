@@ -39,6 +39,8 @@ internal data class AdminAccountDto(
     @SerialName("role_name_bn") val roleNameBn: String = "",
     @SerialName("role_name_en") val roleNameEn: String = "",
     val permissions: List<String> = emptyList(),
+    /** Set on this phone (never by the server) when the account was found in the demo space. */
+    val demo: Boolean = false,
 )
 
 /** What the server said about a sign-in or a token renewal. */
@@ -51,6 +53,12 @@ internal sealed interface TokenResult {
     data object TooManyTries : TokenResult
     data object ServerError : TokenResult
 }
+
+/** The real shop's data. */
+internal const val PUBLIC_SCHEMA = "public"
+
+/** The separate copy of the data that the demo login works in. */
+internal const val DEMO_SCHEMA = "demo"
 
 /** What the server said when asked who this admin is. */
 internal sealed interface WhoAmIResult {
@@ -77,7 +85,8 @@ internal interface AuthApi {
     suspend fun signIn(email: String, password: String): TokenResult
     suspend fun join(login: String, code: String, password: String): JoinResult
     suspend fun refresh(refreshToken: String): TokenResult
-    suspend fun whoAmI(accessToken: String): WhoAmIResult
+    /** Asks [schema] (`public` for the real shop, `demo` for the demo space) who this admin is. */
+    suspend fun whoAmI(accessToken: String, schema: String = PUBLIC_SCHEMA): WhoAmIResult
     suspend fun signOut(accessToken: String)
 }
 
@@ -134,11 +143,17 @@ internal class SupabaseAuthApi @Inject constructor(
     override suspend fun refresh(refreshToken: String): TokenResult =
         tokenCall("refresh_token", json.encodeToString(RefreshGrant.serializer(), RefreshGrant(refreshToken)))
 
-    override suspend fun whoAmI(accessToken: String): WhoAmIResult = withContext(Dispatchers.IO) {
+    override suspend fun whoAmI(accessToken: String, schema: String): WhoAmIResult = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("${config.restUrl}/rpc/admin_whoami")
             .header("apikey", config.publishableKey)
             .header("Authorization", "Bearer $accessToken")
+            .apply {
+                if (schema != PUBLIC_SCHEMA) {
+                    header("Content-Profile", schema)
+                    header("Accept-Profile", schema)
+                }
+            }
             .post("{}".toRequestBody(JSON))
             .build()
         http.newCall(request).execute().use { response ->

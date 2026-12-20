@@ -91,7 +91,7 @@ internal class SupabaseAdminAuthRepository @Inject constructor(
     }
 
     private suspend fun finishSignIn(tokens: TokenResponse): SignInResult =
-        when (val who = api.whoAmI(tokens.accessToken)) {
+        when (val who = lookUp(tokens.accessToken)) {
             is WhoAmIResult.Admin -> {
                 val saved = StoredSession(tokens.accessToken, tokens.refreshToken, expiry(tokens), who.account)
                 lock.withLock {
@@ -110,6 +110,19 @@ internal class SupabaseAdminAuthRepository @Inject constructor(
             WhoAmIResult.Unauthorized, WhoAmIResult.ServerError -> SignInResult.Failure(SignInError.SERVER)
         }
 
+    /**
+     * Real admins are looked up first. Someone who isn't one may be an admin of the demo space,
+     * which only the demo login is; any trouble asking the demo space counts as "not an admin".
+     */
+    private suspend fun lookUp(token: String): WhoAmIResult {
+        val real = api.whoAmI(token)
+        if (real != WhoAmIResult.NotAdmin) return real
+        return when (val demo = api.whoAmI(token, DEMO_SCHEMA)) {
+            is WhoAmIResult.Admin -> WhoAmIResult.Admin(demo.account.copy(demo = true))
+            else -> WhoAmIResult.NotAdmin
+        }
+    }
+
     override suspend fun signOut() {
         val token = lock.withLock { current?.accessToken.also { forget() } }
         state.value = AdminSession.SignedOut
@@ -119,7 +132,7 @@ internal class SupabaseAdminAuthRepository @Inject constructor(
     override suspend fun refreshAccount() {
         val token = accessToken() ?: return
         val who = try {
-            api.whoAmI(token)
+            lookUp(token)
         } catch (e: IOException) {
             return // Offline: keep what the phone knows; the server still checks every change.
         }
@@ -201,4 +214,5 @@ internal fun AdminAccountDto.toModel() = AdminAccount(
     displayName = displayName,
     roleName = LocalizedText(bn = roleNameBn, en = roleNameEn),
     permissions = permissions.toSet(),
+    isDemo = demo,
 )

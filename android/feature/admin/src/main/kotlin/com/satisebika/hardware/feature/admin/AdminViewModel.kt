@@ -67,6 +67,9 @@ sealed interface AdminUiState {
     data class SignedIn(val account: AdminAccount, val tools: List<AdminFeature>) : AdminUiState
 }
 
+/** Where "Reset demo data" stands. Only the demo login sees the button. */
+enum class DemoReset { IDLE, CONFIRMING, WORKING, DONE, FAILED }
+
 /** The numbers at the top of the admin home. Hidden for roles without dashboard.view. */
 sealed interface DashboardUi {
     data object Hidden : DashboardUi
@@ -193,6 +196,29 @@ class AdminViewModel @Inject constructor(
             is AdminResult.Ok -> DashboardUi.Loaded(result.value)
             // Keep showing the last numbers when a refresh fails; show the error only when there are none.
             is AdminResult.Failed -> (mutableDashboard.value as? DashboardUi.Loaded) ?: DashboardUi.Failed(result.error)
+        }
+    }
+
+    private val mutableDemoReset = MutableStateFlow(DemoReset.IDLE)
+    val demoReset: StateFlow<DemoReset> = mutableDemoReset.asStateFlow()
+
+    fun askResetDemo() {
+        if (mutableDemoReset.value != DemoReset.WORKING) mutableDemoReset.value = DemoReset.CONFIRMING
+    }
+
+    fun dismissResetDemo() {
+        if (mutableDemoReset.value != DemoReset.WORKING) mutableDemoReset.value = DemoReset.IDLE
+    }
+
+    fun resetDemo() {
+        val account = (auth.session.value as? AdminSession.SignedIn)?.account
+        if (account?.isDemo != true || mutableDemoReset.value == DemoReset.WORKING) return
+        mutableDemoReset.value = DemoReset.WORKING
+        viewModelScope.launch {
+            mutableDemoReset.value = when (dashboardRepository.resetDemo()) {
+                is AdminResult.Ok -> DemoReset.DONE.also { loadDashboard() }
+                is AdminResult.Failed -> DemoReset.FAILED
+            }
         }
     }
 

@@ -28,6 +28,8 @@ private class FakeAuthApi : AuthApi {
     var signInResult: TokenResult = TokenResult.Ok(TokenResponse("a1", "r1", expiresIn = 3600))
     var refreshResult: TokenResult = TokenResult.Ok(TokenResponse("a2", "r2", expiresIn = 3600))
     var whoAmIResult: WhoAmIResult = WhoAmIResult.Admin(OWNER)
+    var demoWhoAmIResult: WhoAmIResult = WhoAmIResult.NotAdmin
+    val askedSchemas = mutableListOf<String>()
     var offline = false
     val signedOutTokens = mutableListOf<String>()
     var refreshCalls = 0
@@ -52,9 +54,10 @@ private class FakeAuthApi : AuthApi {
         return refreshResult
     }
 
-    override suspend fun whoAmI(accessToken: String): WhoAmIResult {
+    override suspend fun whoAmI(accessToken: String, schema: String): WhoAmIResult {
         if (offline) throw IOException("offline")
-        return whoAmIResult
+        askedSchemas += schema
+        return if (schema == DEMO_SCHEMA) demoWhoAmIResult else whoAmIResult
     }
 
     override suspend fun signOut(accessToken: String) {
@@ -104,6 +107,35 @@ class SupabaseAdminAuthRepositoryTest {
         assertEquals(AdminSession.SignedOut, repo.session.value)
         assertNull(store.saved)
         assertEquals(listOf("a1"), api.signedOutTokens)
+    }
+
+    @Test
+    fun `a real admin is never looked up in the demo space`() = runTest {
+        repository().signIn("owner@shop.in", "secret")
+
+        assertEquals(listOf(PUBLIC_SCHEMA), api.askedSchemas)
+        assertEquals(false, store.saved?.account?.demo)
+    }
+
+    @Test
+    fun `the demo login signs in to the demo space`() = runTest {
+        api.whoAmIResult = WhoAmIResult.NotAdmin
+        api.demoWhoAmIResult = WhoAmIResult.Admin(OWNER.copy(email = "u.demo@login.satisebika.invalid"))
+        val repo = repository()
+
+        assertTrue(repo.signIn("demo", "secret") is SignInResult.Success)
+        val account = (repo.session.value as AdminSession.SignedIn).account
+        assertTrue(account.isDemo)
+        assertEquals(true, store.saved?.account?.demo)
+        assertEquals(listOf(PUBLIC_SCHEMA, DEMO_SCHEMA), api.askedSchemas)
+    }
+
+    @Test
+    fun `trouble asking the demo space still reads as not an admin`() = runTest {
+        api.whoAmIResult = WhoAmIResult.NotAdmin
+        api.demoWhoAmIResult = WhoAmIResult.ServerError
+
+        assertEquals(SignInResult.Failure(SignInError.NOT_ADMIN), repository().signIn("someone@x.in", "secret"))
     }
 
     @Test
