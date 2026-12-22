@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application>
-        <!-- Lets Google Play services fetch the text reader when the app is installed, not on first use. -->
+        <!--
+            Lets Google Play services fetch the barcode scanner and the text reader (for supplier
+            bill photos) when the app is installed, not on first use. Replaces the scanner-only
+            value from :core:adminscan.
+        -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="ocr" />
+            android:value="barcode_ui,ocr"
+            tools:replace="android:value" />
     </application>
 </manifest>
