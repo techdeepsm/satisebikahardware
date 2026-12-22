@@ -1,5 +1,20 @@
 package com.satisebika.hardware.feature.adminproducts
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.font.FontWeight
+import com.satisebika.hardware.core.adminscan.rememberBarcodeScan
+import kotlinx.coroutines.launch
 import android.widget.Toast
 import com.satisebika.hardware.core.ui.art
 import com.satisebika.hardware.core.ui.AdminSearchBox
@@ -8,22 +23,16 @@ import com.satisebika.hardware.core.ui.AdminColors
 import com.satisebika.hardware.core.ui.AdminChipRow
 import com.satisebika.hardware.core.ui.AdminChip
 import com.satisebika.hardware.core.model.StockStatus
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
@@ -77,10 +86,31 @@ internal fun ProductsScreen(
     onNew: () -> Unit,
     onEdit: (String) -> Unit,
     onDuplicate: (String) -> Unit,
+    onNewWithBarcode: (String) -> Unit = {},
+    onAddMany: () -> Unit = {},
     viewModel: ProductsViewModel = hiltViewModel(),
+    smart: SmartProductViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var choosing by remember { mutableStateOf(false) }
+    val alreadyText = ProductsStrings.alreadyThere.resolve()
+    val unavailableText = ProductsStrings.scanUnavailable.resolve()
+    val scan = rememberBarcodeScan(
+        onCode = { code ->
+            scope.launch {
+                val existing = smart.findByBarcode(code)
+                if (existing != null) {
+                    Toast.makeText(context, alreadyText, Toast.LENGTH_SHORT).show()
+                    onEdit(existing)
+                } else {
+                    onNewWithBarcode(code)
+                }
+            }
+        },
+        onUnavailable = { Toast.makeText(context, unavailableText, Toast.LENGTH_SHORT).show() },
+    )
     val language = LocalAppLanguage.current
     val archivedText = ProductsStrings.archivedDone.resolve()
     val restoredText = ProductsStrings.restoredDone.resolve()
@@ -181,7 +211,7 @@ internal fun ProductsScreen(
                 }
                 if (state.canEdit) {
                     ExtendedFloatingActionButton(
-                        onClick = onNew,
+                        onClick = { choosing = true },
                         icon = { Icon(Icons.Outlined.Add, contentDescription = null) },
                         text = { Text(ProductsStrings.add.resolve()) },
                         containerColor = Brand.Yellow,
@@ -189,6 +219,43 @@ internal fun ProductsScreen(
                         modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                     )
                 }
+            }
+        }
+    }
+    if (choosing) {
+        AddChoiceSheet(
+            onDismiss = { choosing = false },
+            onOne = { choosing = false; onNew() },
+            onScan = { choosing = false; scan() },
+            onMany = { choosing = false; onAddMany() },
+        )
+    }
+}
+
+/** The ways to add products, sliding up from the bottom. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddChoiceSheet(onDismiss: () -> Unit, onOne: () -> Unit, onScan: () -> Unit, onMany: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(ProductsStrings.addSheetTitle.resolve(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            AddChoice(Icons.Outlined.EditNote, ProductsStrings.addOne.resolve(), ProductsStrings.addOneHelp.resolve(), onOne)
+            AddChoice(Icons.Outlined.QrCodeScanner, ProductsStrings.addScan.resolve(), ProductsStrings.addScanHelp.resolve(), onScan)
+            AddChoice(Icons.AutoMirrored.Outlined.PlaylistAdd, ProductsStrings.addMany.resolve(), ProductsStrings.addManyHelp.resolve(), onMany)
+        }
+    }
+}
+
+@Composable
+private fun AddChoice(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, help: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).background(Brand.BlueTint, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = Brand.Blue)
+            }
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

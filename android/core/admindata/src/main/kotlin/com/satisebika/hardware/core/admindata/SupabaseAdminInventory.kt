@@ -11,6 +11,10 @@ import com.satisebika.hardware.core.model.PaidFrom
 import com.satisebika.hardware.core.model.ProductLedger
 import com.satisebika.hardware.core.model.PurchaseDraft
 import com.satisebika.hardware.core.model.PurchaseSummary
+import com.satisebika.hardware.core.model.PurchaseLine
+import com.satisebika.hardware.core.model.SupplierLastBill
+import com.satisebika.hardware.core.model.PurchaseMemory
+import com.satisebika.hardware.core.model.LastCost
 import com.satisebika.hardware.core.model.StockAdjustKind
 import com.satisebika.hardware.core.model.StockMovement
 import com.satisebika.hardware.core.model.Supplier
@@ -133,6 +137,40 @@ internal data class PurchaseSummaryDto(
     )
 }
 
+@Serializable
+internal data class LastCostDto(
+    @SerialName("product_id") val productId: String,
+    @SerialName("unit_cost") val unitCost: Double,
+    @SerialName("purchase_date") val purchaseDate: String,
+)
+
+@Serializable
+internal data class MemoryLineDto(@SerialName("product_id") val productId: String, val qty: Double, @SerialName("unit_cost") val unitCost: Double)
+
+@Serializable
+internal data class SupplierBillDto(
+    @SerialName("supplier_name") val supplierName: String,
+    @SerialName("purchase_date") val purchaseDate: String,
+    val lines: List<MemoryLineDto> = emptyList(),
+)
+
+@Serializable
+internal data class PurchaseMemoryDto(
+    @SerialName("last_costs") val lastCosts: List<LastCostDto> = emptyList(),
+    @SerialName("last_by_supplier") val lastBySupplier: List<SupplierBillDto> = emptyList(),
+) {
+    fun toModel() = PurchaseMemory(
+        lastCosts = lastCosts.associate { it.productId to LastCost(it.unitCost, LocalDate.parse(it.purchaseDate)) },
+        lastBySupplier = lastBySupplier.map { bill ->
+            SupplierLastBill(
+                supplierName = bill.supplierName,
+                date = LocalDate.parse(bill.purchaseDate),
+                lines = bill.lines.map { PurchaseLine(it.productId, it.qty, it.unitCost) },
+            )
+        },
+    )
+}
+
 class SupabaseAdminInventoryRepository @Inject constructor(
     private val rest: AdminRestClient,
 ) : AdminInventoryRepository {
@@ -238,6 +276,9 @@ class SupabaseAdminInventoryRepository @Inject constructor(
             list.map { it.toModel() }
         }
     }
+
+    override suspend fun purchaseMemory(): AdminResult<PurchaseMemory> =
+        decode(rest.rpc("purchase_memory"), PurchaseMemoryDto.serializer()) { it.toModel() }
 
     private inline fun <T, R> decode(
         result: AdminResult<String>,

@@ -4,7 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.common.AppClock
 import com.satisebika.hardware.core.domain.AdminInventoryRepository
+import com.satisebika.hardware.core.domain.BillRead
+import com.satisebika.hardware.core.domain.BillReader
 import com.satisebika.hardware.core.domain.InventoryRules
+import com.satisebika.hardware.core.model.PurchaseMemory
+import com.satisebika.hardware.core.model.SupplierLastBill
 import com.satisebika.hardware.core.model.AdminError
 import com.satisebika.hardware.core.model.AdminResult
 import com.satisebika.hardware.core.model.InventoryItem
@@ -32,7 +36,17 @@ data class StockInLine(
     val cost: String = "",
     val qtyError: Boolean = false,
     val costError: Boolean = false,
+    /** What this product cost on its last supplier bill, to compare with what is typed. */
+    val lastCost: Double? = null,
 ) {
+    /** How much more (or less, when negative) the typed cost is than last time; null when not known. */
+    val costChange: Double?
+        get() {
+            val now = costValue ?: return null
+            val before = lastCost ?: return null
+            return InventoryRules.money(now - before).takeIf { kotlin.math.abs(it) >= 0.01 }
+        }
+
     val qtyValue: Double? get() = InventoryRules.parseQty(qty)
     val costValue: Double? get() = InventoryRules.parseMoney(cost)
 
@@ -70,7 +84,21 @@ data class StockInUiState(
     val detail: String? = null,
     /** The saved bill's total; the screen says so and closes. */
     val savedTotal: Double? = null,
+    /** Last costs and each supplier's last bill. */
+    val memory: PurchaseMemory = PurchaseMemory(),
+    /** A scanned code no product has; the screen offers to make the product. */
+    val unknownCode: String? = null,
+    /** The product most recently added or counted, shown highlighted. */
+    val lastTouched: String? = null,
+    /** Lines read from a photo of the supplier's bill, waiting to be checked. */
+    val billRead: List<BillRead>? = null,
+    val readingBill: Boolean = false,
+    val readFailed: Boolean = false,
 ) {
+    /** The supplier's last bill, when the name typed matches one and nothing is added yet. */
+    val lastBill: SupplierLastBill?
+        get() = if (lines.isEmpty() && supplierName.isNotBlank()) memory.lastBill(supplierName) else null
+
     val total: Double get() = InventoryRules.money(lines.sumOf { it.amount })
 
     val paidValue: Double? get() = if (paidEdited) InventoryRules.parseMoney(paid.ifBlank { "0" }) else total
@@ -117,9 +145,11 @@ class StockInViewModel @Inject constructor(
         viewModelScope.launch {
             val suppliers = async { repository.suppliers() }
             val recent = async { repository.purchases(today.minusDays(RECENT_DAYS), today) }
+            val memory = async { repository.purchaseMemory() }
             val items = repository.items()
             val supplierList = (suppliers.await() as? AdminResult.Ok)?.value
             val recentList = (recent.await() as? AdminResult.Ok)?.value
+            val memoryValue = (memory.await() as? AdminResult.Ok)?.value
             mutableState.update { state ->
                 when (items) {
                     is AdminResult.Ok -> state.copy(
@@ -127,6 +157,7 @@ class StockInViewModel @Inject constructor(
                         products = items.value,
                         suppliers = supplierList ?: state.suppliers,
                         recent = recentList ?: state.recent,
+                        memory = memoryValue ?: state.memory,
                     )
                     is AdminResult.Failed -> state.copy(loading = false, loadError = items.error)
                 }
@@ -158,9 +189,84 @@ class StockInViewModel @Inject constructor(
 
     fun onPickQuery(text: String) = mutableState.update { it.copy(pickQuery = text) }
 
-    fun addItem(item: InventoryItem) = edit { state ->
-        val startCost = item.avgCost?.takeIf { it > 0 }?.let { InventoryRules.plain(it) }.orEmpty()
-        state.copy(lines = state.lines + StockInLine(item, cost = startCost), picking = false, problem = null)
+    fun addItem(item: InventoryItem) = edit { state -> state.withLine(item, qty = "") }
+
+    /** The new line for [item], with its cost filled from the last bill (or the average cost). */
+    private fun StockInUiState.withLine(item: InventoryItem, qty: String, cost: Double? = null): StockInUiState {
+        if (lines.any { it.item.id == item.id }) return copy(picking = false, lastTouched = item.id)
+        val last = memory.lastCosts[item.id]?.unitCost
+        val startCost = (cost ?: last ?: item.avgCost?.takeIf { it > 0 })?.let { InventoryRules.plain(it) }.orEmpty()
+        return copy(
+            lines = lines + StockInLine(item, qty = qty, cost = startCost, lastCost = last),
+            picking = false,
+            problem = null,
+            lastTouched = item.id,
+        )
+    }
+
+    /**
+     * A scan: the product's line gets one more, or is added with 1. Returns false when no
+     * product has the code, and the screen then offers to make one.
+     */
+    fun onScanned(code: String): Boolean {
+        val clean = code.trim()
+        val item = mutableState.value.products.singleOrNull { it.barcode.equals(clean, ignoreCase = true) }
+        if (item == null) {
+            mutableState.update { it.copy(unknownCode = clean) }
+            return false
+        }
+        edit { state ->
+            val line = state.lines.firstOrNull { it.item.id == item.id }
+            if (line == null) {
+                state.withLine(item, qty = "1")
+            } else {
+                val next = (line.qtyValue ?: 0.0) + 1
+                state.copy(
+                    lines = state.lines.map { if (it.item.id == item.id) it.copy(qty = InventoryRules.plain(next), qtyError = false) else it },
+                    lastTouched = item.id,
+                )
+            }
+        }
+        return true
+    }
+
+    fun dismissUnknown() = mutableState.update { it.copy(unknownCode = null) }
+
+    /** A product made from the stock in screen: added to the list and to this bill. */
+    fun addNewProduct(item: InventoryItem) = edit { state ->
+        state.copy(products = state.products + item, unknownCode = null).withLine(item, qty = "1")
+    }
+
+    /** Fills the lines from the supplier's last bill, with the same quantities and costs. */
+    fun repeatLastBill() = edit { state ->
+        val bill = state.lastBill ?: return@edit state
+        var next = state
+        bill.lines.forEach { line ->
+            val item = state.products.firstOrNull { it.id == line.productId } ?: return@forEach
+            next = next.withLine(item, qty = InventoryRules.plain(line.qty), cost = line.unitCost)
+        }
+        next.copy(lastTouched = null)
+    }
+
+    fun onReadingBill(reading: Boolean) = mutableState.update { it.copy(readingBill = reading, readFailed = false) }
+
+    /** The text read from a photo of the bill; lines that match products wait to be checked. */
+    fun onBillText(text: String?) = mutableState.update { state ->
+        if (text == null) return@update state.copy(readingBill = false, readFailed = true)
+        val read = BillReader.read(text, state.products)
+        state.copy(readingBill = false, readFailed = read.none { it.item != null }, billRead = read.filter { it.item != null }.takeIf { it.isNotEmpty() })
+    }
+
+    fun dismissBillRead() = mutableState.update { it.copy(billRead = null) }
+
+    /** Adds the checked lines read from the bill. */
+    fun addBillLines(chosen: List<BillRead>) = edit { state ->
+        var next = state.copy(billRead = null)
+        chosen.forEach { read ->
+            val item = read.item ?: return@forEach
+            next = next.withLine(item, qty = read.qty?.let { InventoryRules.plain(it) }.orEmpty(), cost = read.cost)
+        }
+        next.copy(lastTouched = null)
     }
 
     fun removeLine(productId: String) = edit { state -> state.copy(lines = state.lines.filterNot { it.item.id == productId }) }

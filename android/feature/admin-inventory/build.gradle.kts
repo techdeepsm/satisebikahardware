@@ -9,4 +9,6 @@ dependencies {
     implementation(project(":core:adminscan"))
     // Saving the label sheet through the system "Save to" picker.
     implementation(libs.androidx.activity.compose)
+    // Reading a photo of a supplier's bill on the phone (Google Play services, free, no upload).
+    implementation(libs.play.services.mlkit.text.recognition)
 }
