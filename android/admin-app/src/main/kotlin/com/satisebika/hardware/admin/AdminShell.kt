@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.satisebika.hardware.core.designsystem.ScreenMotion
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.satisebika.hardware.core.designsystem.Brand
@@ -150,6 +151,10 @@ fun AdminShell(
             navController = navController,
             startDestination = Routes.ADMIN,
             modifier = Modifier.padding(padding),
+            enterTransition = { ScreenMotion.enter },
+            exitTransition = { ScreenMotion.exit },
+            popEnterTransition = { ScreenMotion.popEnter },
+            popExitTransition = { ScreenMotion.popExit },
         ) {
             entries.forEach { entry -> with(entry) { register(navigator) } }
         }

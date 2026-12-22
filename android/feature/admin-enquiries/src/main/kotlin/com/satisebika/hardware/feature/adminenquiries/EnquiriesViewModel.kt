@@ -154,6 +154,23 @@ class EnquiriesViewModel @Inject constructor(
         it.copy(noteDraft = value.take(AdminEnquiryRules.NOTE_MAX), noteSaved = false, actionError = null)
     }
 
+    /** A swipe on the list: changes one enquiry's status without opening it. */
+    fun quickStatus(id: String, status: EnquiryStatus) {
+        val current = mutableState.value
+        val enquiry = current.all.firstOrNull { it.id == id } ?: return
+        if (!current.canManage || enquiry.status == status) return
+        // Shown at once; put back if the server says no.
+        mutableState.update { it.copy(all = it.all.replace(id) { e -> e.copy(status = status) }) }
+        viewModelScope.launch {
+            val result = repository.setStatus(id, status)
+            if (result is AdminResult.Failed) {
+                mutableState.update { state ->
+                    state.copy(all = state.all.replace(id) { it.copy(status = enquiry.status) }, error = result.error)
+                }
+            }
+        }
+    }
+
     fun setStatus(status: EnquiryStatus) {
         val current = mutableState.value
         val enquiry = current.selected ?: return

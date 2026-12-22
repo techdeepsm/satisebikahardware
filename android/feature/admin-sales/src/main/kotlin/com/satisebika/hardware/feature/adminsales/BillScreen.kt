@@ -1,5 +1,15 @@
 package com.satisebika.hardware.feature.adminsales
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,10 +59,13 @@ import java.time.format.DateTimeFormatter
 private val WHEN = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a")
 
 @Composable
-internal fun BillScreen(viewModel: BillViewModel = hiltViewModel()) {
+internal fun BillScreen(viewModel: BillViewModel = hiltViewModel(), share: BillShareViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val language = LocalAppLanguage.current
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    val failedText = SalesStrings.pictureFailed.resolve()
     val doneText = SalesStrings.cancelDone.resolve()
     LaunchedEffect(state.cancelled) {
         if (state.cancelled) {
@@ -87,6 +100,31 @@ internal fun BillScreen(viewModel: BillViewModel = hiltViewModel()) {
                 item { ItemsCard(sale, language) }
                 item { MoneyCard(sale, state.canSeeProfit, state.costMissing, language) }
                 item { PeopleCard(sale) }
+                if (!sale.void) {
+                    item {
+                        Button(
+                            onClick = {
+                                if (!sending) {
+                                    sending = true
+                                    scope.launch {
+                                        val ok = try {
+                                            share.share(context, sale.id, language, known = sale)
+                                        } finally {
+                                            sending = false
+                                        }
+                                        if (!ok) Toast.makeText(context, failedText, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                            enabled = !sending,
+                            colors = ButtonDefaults.buttonColors(containerColor = Brand.Open, contentColor = Color.White),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(SalesStrings.sendPicture.resolve(), modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
                 if (state.canCancel && !sale.void) {
                     item {
                         OutlinedButton(

@@ -1,29 +1,42 @@
 package com.satisebika.hardware.feature.adminsales
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.satisebika.hardware.core.designsystem.Brand
+import com.satisebika.hardware.core.designsystem.SavedTick
+import kotlinx.coroutines.launch
 import com.satisebika.hardware.core.adminscan.rememberBarcodeScan
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,18 +48,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.satisebika.hardware.core.designsystem.Brand
 import com.satisebika.hardware.core.designsystem.component.BrandCard
 import com.satisebika.hardware.core.localisation.Formatting
 import com.satisebika.hardware.core.localisation.LocalAppLanguage
@@ -75,11 +84,11 @@ internal fun NewSaleScreen(onDone: () -> Unit, viewModel: NewSaleViewModel = hil
         onCode = viewModel::onScanned,
         onUnavailable = { Toast.makeText(context, unavailableText, Toast.LENGTH_SHORT).show() },
     )
-    LaunchedEffect(state.saved) {
-        if (savedText != null) {
-            Toast.makeText(context, savedText, Toast.LENGTH_LONG).show()
-            onDone()
-        }
+    val saved = state.saved
+    if (saved != null && savedText != null) {
+        // A tick draws itself, then the bill can go to the customer as a picture.
+        SavedBillPanel(saved.id, savedText, onDone)
+        return
     }
 
     AdminWidth {
@@ -355,6 +364,54 @@ private fun PickRow(item: InventoryItem, language: com.satisebika.hardware.core.
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SavedBillPanel(saleId: Long, summary: String, onDone: () -> Unit, share: BillShareViewModel = hiltViewModel()) {
+    val context = LocalContext.current
+    val language = LocalAppLanguage.current
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    val failedText = SalesStrings.pictureFailed.resolve()
+    BackHandler(onBack = onDone)
+    AdminWidth {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            SavedTick(size = 96.dp)
+            Text(SalesStrings.savedTitle.resolve(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            Text(summary, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Button(
+                onClick = {
+                    if (!sending) {
+                        sending = true
+                        scope.launch {
+                            val ok = try {
+                                share.share(context, saleId, language)
+                            } finally {
+                                sending = false
+                            }
+                            if (!ok) Toast.makeText(context, failedText, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                enabled = !sending,
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.Open, contentColor = Color.White),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(SalesStrings.sendPicture.resolve(), modifier = Modifier.padding(start = 8.dp), fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(
+                onClick = onDone,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text(SalesStrings.done.resolve()) }
         }
     }
 }
