@@ -9,6 +9,19 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.satisebika.hardware.core.designsystem.component.LogoIntro
+import com.satisebika.hardware.core.localisation.resolve
+import com.satisebika.hardware.core.localisation.tr
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.satisebika.hardware.core.designsystem.SatisebikaTheme
@@ -29,7 +42,10 @@ class AdminActivity : ComponentActivity() {
         // Every screen has a blue header behind the status bar, so its icons are always light.
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
 
+        // The logo animation plays once when the app starts fresh, not after a rotation.
+        val playIntro = savedInstanceState == null
         setContent {
+            var introDone by rememberSaveable { mutableStateOf(!playIntro) }
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val tabs by viewModel.tabs.collectAsStateWithLifecycle()
             val ready = state as? AdminMainUiState.Ready ?: return@setContent
@@ -40,15 +56,26 @@ class AdminActivity : ComponentActivity() {
             }
             CompositionLocalProvider(LocalAppLanguage provides ready.preferences.language) {
                 SatisebikaTheme(darkTheme = dark, storeTheme = ready.storeTheme) {
-                    AdminShell(
-                        entries = ready.entries,
-                        tabsState = tabs,
-                        onExit = ::finish,
-                    )
-                    AppUpdatePrompt(UpdateConfig("admin-app-release.apk", BuildConfig.VERSION_NAME, BuildConfig.DEBUG))
+                    Box(Modifier.fillMaxSize()) {
+                        AdminShell(
+                            entries = ready.entries,
+                            tabsState = tabs,
+                            onExit = ::finish,
+                        )
+                        AnimatedVisibility(visible = !introDone, enter = EnterTransition.None, exit = fadeOut(tween(250))) {
+                            LogoIntro(title = AppTitle.resolve(), onDone = { introDone = true })
+                        }
+                    }
+                    if (introDone) {
+                        AppUpdatePrompt(UpdateConfig("admin-app-release.apk", BuildConfig.VERSION_NAME, BuildConfig.DEBUG))
+                    }
                 }
             }
         }
+    }
+
+    private companion object {
+        val AppTitle = tr("সতীসেবিকা অ্যাডমিন", "Satisebika Admin")
     }
 
     override fun onStart() {

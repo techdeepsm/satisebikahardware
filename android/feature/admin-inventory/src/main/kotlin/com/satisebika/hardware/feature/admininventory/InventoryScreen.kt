@@ -75,6 +75,7 @@ internal fun InventoryScreen(
     onOpen: (String) -> Unit,
     onStockIn: () -> Unit,
     onLabels: () -> Unit,
+    onStockTake: () -> Unit = {},
     viewModel: InventoryViewModel = hiltViewModel(),
 ) {
     val scanContext = LocalContext.current
@@ -191,6 +192,17 @@ internal fun InventoryScreen(
                         ) {
                             Icon(Icons.Outlined.QrCode2, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                             Text(InventoryStrings.giveBarcodes.resolve())
+                        }
+                    }
+                }
+                if (!state.loading && state.canEdit && state.items.isNotEmpty()) {
+                    item {
+                        OutlinedButton(
+                            onClick = onStockTake,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
+                        ) {
+                            Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text(InventoryStrings.takeOpen.resolve())
                         }
                     }
                 }

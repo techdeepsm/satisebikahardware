@@ -107,4 +107,12 @@ internal object SalesStrings {
     fun lastSold(date: String) = tr("শেষ বিক্রি $date", "last sold $date")
     val neverSold = tr("কখনো বিক্রি হয়নি", "never sold")
     fun onShelfWorth(qty: String, value: String) = tr("$qty আছে · $value", "$qty on the shelf · $value")
+    val savedTitle = tr("বিল সেভ হয়েছে", "Bill saved")
+    val sendPicture = tr("WhatsApp-এ বিলের ছবি পাঠান", "Send bill picture on WhatsApp")
+    val sharePicture = tr("বিলের ছবি পাঠান", "Send bill picture")
+    val viewBill = tr("বিল দেখুন", "View bill")
+    val done = tr("ঠিক আছে", "Done")
+    val pictureFailed = tr("বিলের ছবি বানানো গেল না। আবার চেষ্টা করুন।", "Couldn't make the bill picture. Try again.")
+    val thanks = tr("ধন্যবাদ, আবার আসবেন", "Thank you, please visit again")
+    val pictureMessage = tr("আপনার বিল", "Your bill")
 }

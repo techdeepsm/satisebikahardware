@@ -4,7 +4,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Payments
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.satisebika.hardware.core.featureapi.AdminFeature
 import com.satisebika.hardware.core.featureapi.AdminGuard
 import com.satisebika.hardware.core.featureapi.AppNavigator
@@ -29,7 +31,15 @@ class CashAdminFeature @Inject constructor(private val guard: AdminGuard) : Admi
 
     override fun NavGraphBuilder.register(navigator: AppNavigator) {
         composable(Routes.ADMIN_CASH) {
-            guard.RequirePermission(Permissions.CASH_MANAGE, navigator) { CashScreen() }
+            guard.RequirePermission(Permissions.CASH_MANAGE, navigator) {
+                CashScreen(onOpenSummary = { date -> navigator.navigate("${Routes.ADMIN_CASH}/summary/$date") })
+            }
+        }
+        composable(
+            "${Routes.ADMIN_CASH}/summary/{$ARG_SUMMARY_DATE}",
+            arguments = listOf(navArgument(ARG_SUMMARY_DATE) { type = NavType.StringType }),
+        ) {
+            guard.RequirePermission(Permissions.CASH_MANAGE, navigator) { DaySummaryScreen() }
         }
     }
 }

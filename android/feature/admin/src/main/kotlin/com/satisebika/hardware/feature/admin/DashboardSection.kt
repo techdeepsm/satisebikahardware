@@ -1,5 +1,9 @@
 package com.satisebika.hardware.feature.admin
 
+import androidx.compose.ui.graphics.drawscope.clipRect
+import com.satisebika.hardware.core.designsystem.animatedNumber
+import com.satisebika.hardware.core.designsystem.drawInProgress
+import kotlin.math.roundToLong
 import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -111,6 +115,7 @@ internal fun DashboardContent(
                 ) {
                     if (account.can(Permissions.REPORTS_VIEW) && Routes.ADMIN_SALES in routes) {
                         TodaySalesCard(refreshKey = dashboard, onOpenReports = openReports)
+                        InsightsCarousel()
                     }
                     when (dashboard) {
                         DashboardUi.Hidden -> Unit
@@ -222,6 +227,8 @@ private fun StatsGrid(stats: DashboardStats, openInbox: (() -> Unit)?, openProdu
 @Composable
 private fun Stat(label: String, value: Int, color: Color, link: String, modifier: Modifier, onClick: (() -> Unit)?) {
     val number = Formatting.digits(value.toString(), LocalAppLanguage.current)
+    // The figure counts up when the dashboard opens; screen readers get the final number.
+    val shown = Formatting.digits(animatedNumber(value.toDouble()).roundToLong().toString(), LocalAppLanguage.current)
     BrandCard(modifier, onClick = onClick) {
         Column(
             Modifier
@@ -237,7 +244,7 @@ private fun Stat(label: String, value: Int, color: Color, link: String, modifier
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(number, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = color)
+            Text(shown, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = color)
             if (onClick != null) {
                 Text("$link ›", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
             }
@@ -286,6 +293,8 @@ private fun WeekChart(week: List<DayCount>) {
     val description = week.joinToString(", ") {
         "${dayName(it.date.dayOfWeek, language)}: ${Formatting.digits(it.count.toString(), language)}"
     }
+    // The line draws itself from left to right when the dashboard opens.
+    val progress = drawInProgress(week)
     BrandCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -329,10 +338,14 @@ private fun WeekChart(week: List<DayCount>) {
                     lineTo(points.first().x, bottom)
                     close()
                 }
-                drawPath(area, fill)
-                drawPath(path, line, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                drawCircle(Color.White, radius = 6.dp.toPx(), center = points.last())
-                drawCircle(line, radius = 4.dp.toPx(), center = points.last())
+                clipRect(right = w * progress + 6.dp.toPx()) {
+                    drawPath(area, fill)
+                    drawPath(path, line, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                if (progress >= 1f) {
+                    drawCircle(Color.White, radius = 6.dp.toPx(), center = points.last())
+                    drawCircle(line, radius = 4.dp.toPx(), center = points.last())
+                }
             }
             Row(Modifier.fillMaxWidth()) {
                 week.forEachIndexed { index, day ->

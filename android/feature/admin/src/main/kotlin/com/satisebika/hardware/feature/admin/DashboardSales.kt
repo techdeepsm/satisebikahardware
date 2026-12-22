@@ -1,5 +1,22 @@
 package com.satisebika.hardware.feature.admin
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.outlined.TrendingDown
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.ui.text.style.TextOverflow
+import com.satisebika.hardware.core.designsystem.animatedNumber
+import com.satisebika.hardware.core.domain.Insight
+import com.satisebika.hardware.core.domain.Insights
+import com.satisebika.hardware.core.domain.InventoryRules
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,11 +67,20 @@ class DashboardSalesViewModel @Inject constructor(
     private val mutableToday = MutableStateFlow<SalesReport?>(null)
     val today: StateFlow<SalesReport?> = mutableToday.asStateFlow()
 
+    private val mutableInsights = MutableStateFlow<List<Insight>>(emptyList())
+    val insights: StateFlow<List<Insight>> = mutableInsights.asStateFlow()
+
     fun load() {
         viewModelScope.launch {
             val date = LocalDate.now(ContentRules.STORE_ZONE)
             // A failure just leaves the card out; the Reports screen shows the error in full.
-            mutableToday.value = (sales.report(date, date) as? AdminResult.Ok)?.value
+            val report = (sales.report(date, date) as? AdminResult.Ok)?.value
+            mutableToday.value = report
+            if (report != null) {
+                val weekAgo = date.minusWeeks(1)
+                val lastWeek = (sales.report(weekAgo, weekAgo) as? AdminResult.Ok)?.value
+                mutableInsights.value = Insights.build(report, lastWeek)
+            }
         }
     }
 }
@@ -80,8 +106,9 @@ internal fun TodaySalesCard(refreshKey: Any?, onOpenReports: (() -> Unit)?, view
                     Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = Brand.Blue, modifier = Modifier.size(20.dp))
                 }
             }
+            // The takings roll up from zero when the dashboard opens.
             Text(
-                formatPrice(today.sales, language),
+                formatPrice(roundMoney(animatedNumber(today.sales)), language),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.ExtraBold,
             )
@@ -97,6 +124,102 @@ internal fun TodaySalesCard(refreshKey: Any?, onOpenReports: (() -> Unit)?, view
                     fontWeight = FontWeight.Bold,
                     color = if (today.grossProfit >= 0) Brand.OpenText else Brand.Closed,
                 )
+            }
+        }
+    }
+}
+
+private fun roundMoney(value: Double): Double = kotlin.math.round(value)
+
+/** Swipeable cards under today's sales: best seller, against last week, stock not selling. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun InsightsCarousel(viewModel: DashboardSalesViewModel = hiltViewModel()) {
+    val insights by viewModel.insights.collectAsStateWithLifecycle()
+    if (insights.isEmpty()) return
+    val pager = rememberPagerState { insights.size }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HorizontalPager(
+            state = pager,
+            pageSpacing = 10.dp,
+            contentPadding = PaddingValues(end = if (insights.size > 1) 36.dp else 0.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) { page ->
+            InsightCard(insights[page])
+        }
+        if (insights.size > 1) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                repeat(insights.size) { index ->
+                    val selected = index == pager.currentPage
+                    val width by animateDpAsState(if (selected) 18.dp else 6.dp, label = "dot")
+                    Box(
+                        Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(width = width, height = 6.dp)
+                            .background(if (selected) Brand.Blue else MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InsightCard(insight: Insight) {
+    val language = LocalAppLanguage.current
+    val (icon, tint, tintBg) = when (insight) {
+        is Insight.BestSeller -> Triple(Icons.Outlined.EmojiEvents, Brand.Amber, Brand.YellowTint)
+        is Insight.VsLastWeek -> if ((insight.changePercent ?: 1) >= 0) {
+            Triple(Icons.AutoMirrored.Outlined.TrendingUp, Brand.Open, Brand.OpenTint)
+        } else {
+            Triple(Icons.AutoMirrored.Outlined.TrendingDown, Brand.Closed, Brand.ClosedTint)
+        }
+        is Insight.SlowItems -> Triple(Icons.Outlined.HourglassEmpty, Brand.Blue, Brand.BlueTint)
+    }
+    val (title, big, small) = when (insight) {
+        is Insight.BestSeller -> Triple(
+            AdminStrings.insightBest.resolve(),
+            insight.name.resolve(),
+            AdminStrings.insightBestLine(
+                Formatting.digits(InventoryRules.plain(insight.qty), language),
+                insight.unit.resolve(),
+                formatPrice(insight.sales, language),
+            ).resolve(),
+        )
+        is Insight.VsLastWeek -> Triple(
+            AdminStrings.insightWeek.resolve(),
+            when (val change = insight.changePercent) {
+                null -> formatPrice(insight.today, language)
+                0 -> AdminStrings.insightSame.resolve()
+                else -> {
+                    val digits = Formatting.digits(kotlin.math.abs(change).toString(), language)
+                    (if (change > 0) AdminStrings.insightUp(digits) else AdminStrings.insightDown(digits)).resolve()
+                }
+            },
+            if (insight.lastWeek > 0) {
+                AdminStrings.insightLastWeek(formatPrice(insight.lastWeek, language)).resolve()
+            } else {
+                AdminStrings.insightNoLastWeek.resolve()
+            },
+        )
+        is Insight.SlowItems -> Triple(
+            AdminStrings.insightSlow.resolve(),
+            insight.names.joinToString(", ") { it.get(language) },
+            AdminStrings.insightSlowLine(
+                Formatting.digits(insight.count.toString(), language),
+                formatPrice(insight.value, language),
+            ).resolve(),
+        )
+    }
+    BrandCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).background(tintBg, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(big, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(small, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

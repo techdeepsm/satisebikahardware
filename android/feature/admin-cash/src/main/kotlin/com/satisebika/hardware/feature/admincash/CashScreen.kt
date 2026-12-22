@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,7 +54,7 @@ import com.satisebika.hardware.core.ui.formatDate
 import kotlin.math.abs
 
 @Composable
-internal fun CashScreen(viewModel: CashViewModel = hiltViewModel()) {
+internal fun CashScreen(onOpenSummary: (java.time.LocalDate) -> Unit = {}, viewModel: CashViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val language = LocalAppLanguage.current
     val context = LocalContext.current
@@ -109,7 +110,7 @@ internal fun CashScreen(viewModel: CashViewModel = hiltViewModel()) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    item { CloseCard(state, viewModel, language) }
+                    item { CloseCard(state, viewModel, language, onOpenSummary) }
                 }
             }
             item {
@@ -129,7 +130,7 @@ internal fun CashScreen(viewModel: CashViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun CloseCard(state: CashUiState, viewModel: CashViewModel, language: AppLanguage) {
+private fun CloseCard(state: CashUiState, viewModel: CashViewModel, language: AppLanguage, onOpenSummary: (java.time.LocalDate) -> Unit) {
     BrandCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(
@@ -198,6 +199,12 @@ private fun CloseCard(state: CashUiState, viewModel: CashViewModel, language: Ap
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (state.day?.close != null) {
+                OutlinedButton(
+                    onClick = { onOpenSummary(state.date) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(CashStrings.seeSummary.resolve()) }
             }
         }
     }

@@ -1,5 +1,9 @@
 package com.satisebika.hardware.feature.adminenquiries
 
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.rememberUpdatedState
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -184,12 +188,20 @@ internal fun EnquiriesScreen(viewModel: EnquiriesViewModel = hiltViewModel()) {
                             }
                         }
                         else -> items(state.shown, key = { it.id }) { enquiry ->
-                            EnquiryCard(
-                                enquiry,
-                                onClick = { viewModel.open(enquiry.id) },
+                            // Swipe right to move it on (answered, then closed), left to call.
+                            SwipeRow(
+                                next = nextStatus(enquiry.status).takeIf { state.canManage },
+                                onNext = { status -> viewModel.quickStatus(enquiry.id, status) },
                                 onCall = { contact.call(enquiry.phone) },
-                                onWhatsapp = { contact.whatsapp(enquiry.phone, replyText(enquiry, null)) },
-                            )
+                                modifier = Modifier.animateItem(),
+                            ) {
+                                EnquiryCard(
+                                    enquiry,
+                                    onClick = { viewModel.open(enquiry.id) },
+                                    onCall = { contact.call(enquiry.phone) },
+                                    onWhatsapp = { contact.whatsapp(enquiry.phone, replyText(enquiry, null)) },
+                                )
+                            }
                         }
                     }
                 }
@@ -260,7 +272,7 @@ private fun itemsLine(enquiry: AdminEnquiry): String {
 private fun EnquiryCard(enquiry: AdminEnquiry, onClick: () -> Unit, onCall: () -> Unit, onWhatsapp: () -> Unit) {
     val language = LocalAppLanguage.current
     val look = look(enquiry.status)
-    BrandCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), onClick = onClick) {
+    BrandCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             Box(Modifier.width(4.dp).fillMaxHeight().background(look.bar))
             Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -577,4 +589,60 @@ private fun whenText(instant: Instant, language: AppLanguage, withDate: Boolean 
     if (!withDate && local.toLocalDate() == today) return time
     val date = Formatting.digits(local.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")), language)
     return "$date, $time"
+}
+
+private fun nextStatus(status: EnquiryStatus): EnquiryStatus? = when (status) {
+    EnquiryStatus.NEW -> EnquiryStatus.CONTACTED
+    EnquiryStatus.CONTACTED -> EnquiryStatus.CLOSED
+    EnquiryStatus.CLOSED -> null
+}
+
+/** A row that reacts to a swipe and springs back: right moves the enquiry on, left calls. */
+@Composable
+private fun SwipeRow(
+    next: EnquiryStatus?,
+    onNext: (EnquiryStatus) -> Unit,
+    onCall: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val latestNext by rememberUpdatedState(next)
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> latestNext?.let(onNext)
+                SwipeToDismissBoxValue.EndToStart -> onCall()
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            false // always spring back; the list shows the new status
+        },
+    )
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = next != null,
+        enableDismissFromEndToStart = true,
+        modifier = modifier.padding(horizontal = 16.dp),
+        backgroundContent = {
+            val toRight = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            val (color, icon, label) = if (toRight) {
+                Triple(
+                    Brand.Open,
+                    Icons.Outlined.Check,
+                    (if (next == EnquiryStatus.CLOSED) EnquiriesStrings.markClosed else EnquiriesStrings.markAnswered).resolve(),
+                )
+            } else {
+                Triple(Brand.Blue, Icons.Outlined.Call, EnquiriesStrings.call.resolve())
+            }
+            Row(
+                Modifier.fillMaxSize().background(color, RoundedCornerShape(16.dp)).padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (toRight) Arrangement.Start else Arrangement.End,
+            ) {
+                Icon(icon, contentDescription = null, tint = Color.White)
+                Text(label, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp))
+            }
+        },
+    ) {
+        Box(Modifier.background(MaterialTheme.colorScheme.background)) { content() }
+    }
 }
