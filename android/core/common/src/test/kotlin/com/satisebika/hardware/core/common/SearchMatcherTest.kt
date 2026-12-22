@@ -40,4 +40,16 @@ class SearchMatcherTest {
         assertTrue(SearchMatcher.score("cement", cement) > SearchMatcher.score("cemnet", cement))
 
     @Test fun bengaliDigitsBecomeAscii() = assertEquals("12 mm", SearchMatcher.normalize("১২ mm"))
+
+    @Test fun correctionFixesTypo() =
+        assertEquals("cement", SearchMatcher.correction("seement", listOf("Ultratech Cement", "TMT Rod")))
+
+    @Test fun correctionKeepsGoodWords() =
+        assertEquals("ultratech cement", SearchMatcher.correction("ultratech seement", listOf("Ultratech Cement")))
+
+    @Test fun noCorrectionWhenSpelledRight() =
+        assertEquals(null, SearchMatcher.correction("cem", listOf("Ultratech Cement")))
+
+    @Test fun noCorrectionWhenNothingClose() =
+        assertEquals(null, SearchMatcher.correction("paint", listOf("Ultratech Cement")))
 }

@@ -142,3 +142,6 @@ data class EnquiryDto(
     val language: String,
     @SerialName("created_on_device") val createdOnDevice: String,
 )
+
+@Serializable
+data class RelatedProductDto(@SerialName("product_id") val productId: String)

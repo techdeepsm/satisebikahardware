@@ -12,7 +12,11 @@ import com.satisebika.hardware.core.common.ApplicationScope
 import com.satisebika.hardware.core.common.Dispatcher
 import com.satisebika.hardware.core.data.DataStoreUserPreferencesRepository
 import com.satisebika.hardware.core.data.DataStoreEnquiryListRepository
+import com.satisebika.hardware.core.data.DataStoreBrowsingHistoryRepository
+import com.satisebika.hardware.core.data.SupabaseRelatedProductsRepository
 import com.satisebika.hardware.core.domain.EnquiryListRepository
+import com.satisebika.hardware.core.domain.BrowsingHistoryRepository
+import com.satisebika.hardware.core.domain.RelatedProductsRepository
 import com.satisebika.hardware.core.data.LogAnalyticsTracker
 import androidx.room.Room
 import com.satisebika.hardware.core.data.CachedCatalogueRepository
@@ -64,6 +68,8 @@ abstract class RepositoryModule {
     @Binds abstract fun userPreferences(impl: DataStoreUserPreferencesRepository): UserPreferencesRepository
     @Binds abstract fun analytics(impl: LogAnalyticsTracker): AnalyticsTracker
     @Binds abstract fun enquiryList(impl: DataStoreEnquiryListRepository): EnquiryListRepository
+    @Binds abstract fun browsingHistory(impl: DataStoreBrowsingHistoryRepository): BrowsingHistoryRepository
+    @Binds abstract fun relatedProducts(impl: SupabaseRelatedProductsRepository): RelatedProductsRepository
 }
 
 @Module

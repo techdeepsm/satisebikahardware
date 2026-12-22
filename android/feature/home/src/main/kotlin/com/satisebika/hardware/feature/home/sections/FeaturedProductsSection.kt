@@ -88,12 +88,16 @@ internal fun FeaturedRow(
     inList: Set<String>,
     onOpen: (String) -> Unit,
     onAdd: (String) -> Unit,
-    onSeeAll: () -> Unit,
+    onSeeAll: (() -> Unit)?,
+    title: String = HomeStrings.featured.resolve(),
 ) {
+    val seeAll: (@Composable () -> Unit)? = if (onSeeAll == null) {
+        null
+    } else {
+        { TextButton(onClick = onSeeAll) { Text(HomeStrings.seeAll.resolve()) } }
+    }
     Column {
-        SectionTitle(HomeStrings.featured.resolve()) {
-            TextButton(onClick = onSeeAll) { Text(HomeStrings.seeAll.resolve()) }
-        }
+        SectionTitle(title, action = seeAll)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -23,4 +23,12 @@ internal object CatalogueStrings {
     val sizes = tr("সাইজ ও ধরন", "Sizes and types")
     val notFound = tr("এই পণ্যটি এখন আর তালিকায় নেই", "This product is no longer listed")
     val askInShop = tr("দাম ও স্টক জানতে দোকানে যোগাযোগ করুন।", "Contact the shop for the price and stock.")
+    val share = tr("শেয়ার করুন", "Share")
+    val shareTitle = tr("পণ্যটি পাঠান", "Send this product")
+    val shareContact = tr("দাম ও অর্ডারের জন্য WhatsApp/ফোন:", "For price and orders, WhatsApp/call:")
+    val alsoAsked = tr("এর সাথে লোকে যা নেন", "People also ask for")
+    val recentSearches = tr("আগে খুঁজেছেন", "Recent searches")
+    val clearRecent = tr("মুছে দিন", "Clear")
+    val didYouMean = tr("আপনি কি খুঁজছেন:", "Did you mean:")
+    val suggestions = tr("মিলছে", "Matches")
 }

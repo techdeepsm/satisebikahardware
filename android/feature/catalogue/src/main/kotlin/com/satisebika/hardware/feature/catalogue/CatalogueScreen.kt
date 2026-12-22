@@ -1,5 +1,16 @@
 package com.satisebika.hardware.feature.catalogue
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Color
@@ -76,9 +87,15 @@ fun CatalogueScreen(navigator: AppNavigator, viewModel: CatalogueViewModel = hil
         state = state,
         onSearchChange = viewModel::onSearchChange,
         onCategorySelected = viewModel::onCategorySelected,
-        onOpenProduct = navigator::openProduct,
+        onOpenProduct = { id ->
+            viewModel.rememberSearch()
+            navigator.openProduct(id)
+        },
         onAddToList = viewModel::addToList,
         onRefresh = viewModel::refresh,
+        onSubmitSearch = viewModel::rememberSearch,
+        onUseSearch = viewModel::useSearch,
+        onClearRecent = viewModel::clearRecentSearches,
     )
 }
 
@@ -91,6 +108,9 @@ internal fun CatalogueContent(
     onOpenProduct: (String) -> Unit,
     onAddToList: (String) -> Unit,
     onRefresh: () -> Unit,
+    onSubmitSearch: () -> Unit = {},
+    onUseSearch: (String) -> Unit = {},
+    onClearRecent: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
         if (state.showSearch) {
@@ -101,8 +121,9 @@ internal fun CatalogueContent(
                     .background(SatisebikaHeader.color, RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp))
                     .padding(bottom = 14.dp),
             ) {
-                SearchField(state.query.text, state.focusSearch, onSearchChange)
+                SearchField(state.query.text, state.focusSearch, onSearchChange, onSubmitSearch)
             }
+            SearchHelp(state, onUseSearch, onClearRecent)
         }
         if (state.showFilters && state.categories.size > 1 && !state.browsing) {
             CategoryChips(state.categories, state.query.categoryId, onCategorySelected)
@@ -136,7 +157,7 @@ internal fun CatalogueContent(
 }
 
 @Composable
-private fun SearchField(text: String, focusOnOpen: Boolean, onChange: (String) -> Unit) {
+private fun SearchField(text: String, focusOnOpen: Boolean, onChange: (String) -> Unit, onSubmit: () -> Unit) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(focusOnOpen) { if (focusOnOpen) focusRequester.requestFocus() }
@@ -154,7 +175,10 @@ private fun SearchField(text: String, focusOnOpen: Boolean, onChange: (String) -
             }
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+        keyboardActions = KeyboardActions(onSearch = {
+            onSubmit()
+            focusManager.clearFocus()
+        }),
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = Color.White,
@@ -177,6 +201,53 @@ private fun SearchField(text: String, focusOnOpen: Boolean, onChange: (String) -
             .focusRequester(focusRequester)
             .testTag("catalogue_search"),
     )
+}
+
+/**
+ * Under the search box: recent searches before anything is typed, and "did you mean" when
+ * the results only came through a spelling fix.
+ */
+@Composable
+private fun SearchHelp(state: CatalogueUiState, onUse: (String) -> Unit, onClearRecent: () -> Unit) {
+    val correction = state.correction
+    AnimatedVisibility(visible = correction != null && state.query.text.isNotBlank(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = Brand.Amber, modifier = Modifier.size(18.dp))
+            Text(CatalogueStrings.didYouMean.resolve(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (correction != null) {
+                AssistChip(onClick = { onUse(correction) }, label = { Text(correction, fontWeight = FontWeight.Bold) })
+            }
+        }
+    }
+    AnimatedVisibility(visible = state.browsing && state.recentSearches.isNotEmpty(), enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Text(
+                    CatalogueStrings.recentSearches.resolve(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f).padding(start = 6.dp),
+                )
+                TextButton(onClick = onClearRecent) { Text(CatalogueStrings.clearRecent.resolve()) }
+            }
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(state.recentSearches, key = { it }) { text ->
+                    SuggestionChip(onClick = { onUse(text) }, label = { Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) })
+                }
+            }
+        }
+    }
 }
 
 @Composable

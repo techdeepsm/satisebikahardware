@@ -1,5 +1,11 @@
 package com.satisebika.hardware.feature.home.sections
 
+import androidx.compose.runtime.produceState
+import com.satisebika.hardware.core.designsystem.PulsingDot
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.ceil
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -98,7 +104,8 @@ internal fun StoreStatusCard(ui: StoreStatusUi) {
                         is OpenStatus.Open -> {
                             Text(HomeStrings.open.resolve(), style = MaterialTheme.typography.titleMedium, color = Brand.OpenText)
                             Text(
-                                "${HomeStrings.closesAt.resolve()} ${time(status.closesAt, language)}",
+                                countdown(rememberMinuteClock(), status.closesAt, HomeStrings.closesInMinutes.resolve(), language)
+                                    ?: "${HomeStrings.closesAt.resolve()} ${time(status.closesAt, language)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -151,16 +158,21 @@ internal fun StoreStatusStrip(ui: StoreStatusUi) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Box(Modifier.size(8.dp).background(tint, CircleShape))
+                if (open) PulsingDot(tint, size = 8.dp) else Box(Modifier.size(8.dp).background(tint, CircleShape))
                 Text(
                     if (status is OpenStatus.Closed) closedHead(status) else HomeStrings.open.resolve(),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (open) Brand.OpenText else Brand.Closed,
                 )
             }
+            val now = rememberMinuteClock()
             val change = when (status) {
-                is OpenStatus.Open -> "${HomeStrings.closesAt.resolve()} ${time(status.closesAt, language)}"
-                is OpenStatus.Closed -> status.opensAt?.let { "${HomeStrings.opensAt.resolve()} ${time(it, language)}" }
+                is OpenStatus.Open -> countdown(now, status.closesAt, HomeStrings.closesInMinutes.resolve(), language)
+                    ?: "${HomeStrings.closesAt.resolve()} ${time(status.closesAt, language)}"
+                is OpenStatus.Closed -> status.opensAt?.let {
+                    countdown(now, it, HomeStrings.opensInMinutes.resolve(), language)
+                        ?: "${HomeStrings.opensAt.resolve()} ${time(it, language)}"
+                }
             }
             if (change != null) {
                 Text(change, style = MaterialTheme.typography.bodySmall, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -187,3 +199,24 @@ private fun closedHead(status: OpenStatus.Closed): String = when (status.reason)
 }
 
 private fun time(at: ZonedDateTime, language: AppLanguage) = Formatting.time(at.toLocalTime(), language)
+
+/** The current time, refreshed every 20 seconds so a countdown stays right. */
+@Composable
+private fun rememberMinuteClock(): Instant {
+    val now by produceState(Instant.now()) {
+        while (true) {
+            delay(20_000)
+            value = Instant.now()
+        }
+    }
+    return now
+}
+
+/** "Closes in 45 min" when the change is within [COUNTDOWN_MINUTES]; null otherwise, so the clock time shows. */
+private fun countdown(now: Instant, at: ZonedDateTime, template: String, language: AppLanguage): String? {
+    val minutes = ceil(Duration.between(now, at.toInstant()).seconds / 60.0).toLong()
+    if (minutes < 1 || minutes > COUNTDOWN_MINUTES) return null
+    return template.format(Formatting.digits(minutes.toString(), language))
+}
+
+private const val COUNTDOWN_MINUTES = 90L

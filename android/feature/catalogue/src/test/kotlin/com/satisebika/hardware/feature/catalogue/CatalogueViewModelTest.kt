@@ -9,6 +9,7 @@ import com.satisebika.hardware.core.model.FeatureKeys
 import com.satisebika.hardware.core.model.LocalizedText
 import com.satisebika.hardware.core.model.Product
 import com.satisebika.hardware.core.testing.FakeAppInfo
+import com.satisebika.hardware.core.testing.FakeBrowsingHistoryRepository
 import com.satisebika.hardware.core.testing.FakeCatalogueRepository
 import com.satisebika.hardware.core.testing.FakeCatalogueSync
 import com.satisebika.hardware.core.testing.FakeEnquiryListRepository
@@ -41,6 +42,7 @@ class CatalogueViewModelTest {
     private val sync = FakeCatalogueSync()
     private val analytics = RecordingAnalyticsTracker()
     private val list = FakeEnquiryListRepository()
+    private val history = FakeBrowsingHistoryRepository()
 
     private fun viewModel(
         category: String? = null,
@@ -54,6 +56,7 @@ class CatalogueViewModelTest {
             sync = sync,
             analytics = analytics,
             list = list,
+            history = history,
         )
 
     @Test
@@ -72,6 +75,22 @@ class CatalogueViewModelTest {
         assertTrue(vm.uiState.value.products.isEmpty())
         vm.onCategorySelected(null)
         assertEquals(listOf("acc"), vm.uiState.value.products.map { it.id })
+    }
+
+    @Test
+    fun `a misspelt search offers the fix and searches are remembered`() = runTest {
+        val vm = viewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect {} }
+        vm.onSearchChange("seement")
+        assertEquals(listOf("acc"), vm.uiState.value.products.map { it.id })
+        assertEquals("cement", vm.uiState.value.correction)
+        vm.onSearchChange("cement")
+        assertEquals(null, vm.uiState.value.correction)
+        vm.rememberSearch()
+        vm.onSearchChange("")
+        assertEquals(listOf("cement"), vm.uiState.value.recentSearches)
+        vm.clearRecentSearches()
+        assertTrue(vm.uiState.value.recentSearches.isEmpty())
     }
 
     @Test

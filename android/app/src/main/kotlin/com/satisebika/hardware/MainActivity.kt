@@ -9,6 +9,19 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.satisebika.hardware.core.designsystem.component.LogoIntro
+import com.satisebika.hardware.core.localisation.resolve
+import com.satisebika.hardware.core.localisation.tr
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.satisebika.hardware.core.designsystem.SatisebikaTheme
@@ -32,7 +45,10 @@ class MainActivity : ComponentActivity() {
         // The blue header runs behind the status bar, so its icons are always light.
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
 
+        // The logo animation plays once when the app starts fresh, not after a rotation.
+        val playIntro = savedInstanceState == null
         setContent {
+            var introDone by rememberSaveable { mutableStateOf(!playIntro) }
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             val ready = state as? MainUiState.Ready ?: return@setContent
             val dark = when (ready.preferences.themeMode) {
@@ -42,16 +58,27 @@ class MainActivity : ComponentActivity() {
             }
             CompositionLocalProvider(LocalAppLanguage provides ready.preferences.language) {
                 SatisebikaTheme(darkTheme = dark, storeTheme = ready.storeTheme) {
-                    AppShell(
-                        features = ready.features,
-                        bottomBar = ready.bottomBar,
-                        place = ready.place,
-                        onToggleLanguage = viewModel::toggleLanguage,
-                    )
-                    AppUpdatePrompt(UpdateConfig("app-release.apk", BuildConfig.VERSION_NAME, BuildConfig.DEBUG))
+                    Box(Modifier.fillMaxSize()) {
+                        AppShell(
+                            features = ready.features,
+                            bottomBar = ready.bottomBar,
+                            place = ready.place,
+                            onToggleLanguage = viewModel::toggleLanguage,
+                        )
+                        AnimatedVisibility(visible = !introDone, enter = EnterTransition.None, exit = fadeOut(tween(250))) {
+                            LogoIntro(title = AppTitle.resolve(), onDone = { introDone = true })
+                        }
+                    }
+                    if (introDone) {
+                        AppUpdatePrompt(UpdateConfig("app-release.apk", BuildConfig.VERSION_NAME, BuildConfig.DEBUG))
+                    }
                 }
             }
         }
+    }
+
+    private companion object {
+        val AppTitle = tr("সতীসেবিকা হার্ডওয়্যার", "Satisebika Hardware")
     }
 
     override fun onStart() {

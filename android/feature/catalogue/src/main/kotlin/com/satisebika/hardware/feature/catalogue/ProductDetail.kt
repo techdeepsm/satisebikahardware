@@ -1,5 +1,29 @@
 package com.satisebika.hardware.feature.catalogue
 
+import android.content.Context
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.satisebika.hardware.core.domain.BrowsingHistoryRepository
+import com.satisebika.hardware.core.domain.Discovery
+import com.satisebika.hardware.core.domain.RelatedProductsRepository
+import com.satisebika.hardware.core.model.AppLanguage
+import com.satisebika.hardware.core.model.StoreSettings
+import com.satisebika.hardware.core.ui.ProductCard
+import com.satisebika.hardware.core.ui.ProductShareCard
+import com.satisebika.hardware.core.ui.ProductShareText
+import com.satisebika.hardware.core.ui.ShareImages
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.BorderStroke
@@ -97,6 +121,13 @@ sealed interface ProductDetailUiState {
         val contact: ContactOptions = ContactOptions.None,
         /** True once the product is on the customer's enquiry list. */
         val inList: Boolean = false,
+        /** Products often bought or asked about with this one. */
+        val alsoAsked: List<Product> = emptyList(),
+        /** For the shared picture: the shop's name and address. */
+        val shopName: LocalizedText = LocalizedText.Empty,
+        val shopAddress: LocalizedText = LocalizedText.Empty,
+        /** Products on the list, so "also asked" cards read "on your list". */
+        val listIds: Set<String> = emptySet(),
     ) : ProductDetailUiState
 }
 
@@ -108,17 +139,35 @@ class ProductDetailViewModel @Inject constructor(
     contactOptions: ObserveContactOptionsUseCase,
     private val analytics: AnalyticsTracker,
     private val list: EnquiryListRepository,
+    private val history: BrowsingHistoryRepository,
+    related: RelatedProductsRepository,
 ) : ViewModel() {
     val productId: String = savedState.get<String>(ARG_PRODUCT).orEmpty()
 
+    /** "Also asked" ids from the server: empty at first, filled once it answers. */
+    private val relatedIds = flow {
+        emit(emptyList())
+        emit(related.related(productId))
+    }
+
+    private val alsoAsked = combine(relatedIds, catalogue.observeProducts()) { ids, products ->
+        Discovery.alsoAsked(productId, ids, products)
+    }
+
+    private val base = combine(
+        catalogue.observeProduct(productId),
+        catalogue.observeCategories(),
+        settings.observeSettings(),
+        contactOptions(onProductPage = true),
+        list.items,
+    ) { product, categories, store, contact, items -> Base(product, categories, store, contact, items.map { it.productId }.toSet()) }
+
     val uiState: StateFlow<ProductDetailUiState> =
-        combine(
-            catalogue.observeProduct(productId),
-            catalogue.observeCategories(),
-            settings.observeSettings(),
-            contactOptions(onProductPage = true),
-            list.items,
-        ) { product, categories, store, contact, items ->
+        combine(base, alsoAsked) { b, also ->
+            val product = b.product
+            val categories = b.categories
+            val store = b.store
+            val contact = b.contact
             if (product == null) {
                 ProductDetailUiState.NotFound
             } else {
@@ -128,7 +177,11 @@ class ProductDetailViewModel @Inject constructor(
                     phone = store.phone,
                     whatsapp = store.whatsapp,
                     contact = contact,
-                    inList = items.any { it.productId == productId },
+                    inList = productId in b.listIds,
+                    alsoAsked = also,
+                    shopName = store.name,
+                    shopAddress = store.address,
+                    listIds = b.listIds,
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProductDetailUiState.Loading)
@@ -137,10 +190,25 @@ class ProductDetailViewModel @Inject constructor(
         viewModelScope.launch { list.add(productId) }
     }
 
-    fun onShown() = analytics.log(AnalyticsEvents.productViewed(productId))
+    fun addOther(id: String) {
+        viewModelScope.launch { list.add(id) }
+    }
+
+    fun onShown() {
+        analytics.log(AnalyticsEvents.productViewed(productId))
+        viewModelScope.launch { history.addViewed(productId) }
+    }
     fun onCall() = analytics.log(AnalyticsEvents.callTapped(ContactSource.PRODUCT, productId))
     fun onWhatsapp() = analytics.log(AnalyticsEvents.whatsappTapped(ContactSource.PRODUCT, productId))
 }
+
+private data class Base(
+    val product: Product?,
+    val categories: List<Category>,
+    val store: StoreSettings,
+    val contact: ContactOptions,
+    val listIds: Set<String>,
+)
 
 @Composable
 fun ProductDetailScreen(navigator: AppNavigator, viewModel: ProductDetailViewModel = hiltViewModel()) {
@@ -148,6 +216,9 @@ fun ProductDetailScreen(navigator: AppNavigator, viewModel: ProductDetailViewMod
     LaunchedEffect(viewModel.productId) { viewModel.onShown() }
     val language = LocalAppLanguage.current
     val launcher = rememberContactLauncher()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var sharing by remember { mutableStateOf(false) }
     ProductDetailContent(
         state = state,
         onCall = { ready ->
@@ -165,7 +236,52 @@ fun ProductDetailScreen(navigator: AppNavigator, viewModel: ProductDetailViewMod
         },
         onAddToList = { viewModel.addToList() },
         onOpenList = { navigator.openTab(Routes.ENQUIRY) },
+        onShare = { ready ->
+            if (!sharing) {
+                sharing = true
+                scope.launch {
+                    try {
+                        shareProduct(context, ready, language)
+                    } finally {
+                        sharing = false
+                    }
+                }
+            }
+        },
+        onOpenProduct = navigator::openProduct,
+        onAddOther = viewModel::addOther,
     )
+}
+
+/** Draws the product's picture card and opens sharing (WhatsApp, Messenger...). */
+private suspend fun shareProduct(context: Context, ready: ProductDetailUiState.Ready, language: AppLanguage) {
+    val product = ready.product
+    val price = product.visiblePrice?.let { formatPrice(it, language) } ?: ProductStrings.askPrice.get(language)
+    val unit = product.unit.get(language)
+    val details = listOfNotNull(
+        ready.category?.name?.get(language),
+        product.brand,
+        unit.takeIf { it.isNotBlank() }?.let { "${ProductStrings.perUnit.get(language)} $it" },
+    ).joinToString(" · ")
+    val phone = ready.whatsapp.ifBlank { ready.phone }
+    val shop = ready.shopName.get(language)
+    val text = ProductShareText(
+        shopName = shop,
+        place = ready.shopAddress.get(language),
+        productName = product.name.get(language),
+        details = details,
+        price = price,
+        contactLine = if (phone.isBlank()) shop else "${CatalogueStrings.shareContact.get(language)} $phone",
+    )
+    val photo = ShareImages.loadBitmap(context, product.imageUrls.firstOrNull())
+    val bitmap = withContext(Dispatchers.Default) { ProductShareCard.draw(context, text, photo, product.art.tint) }
+    val message = buildString {
+        append(text.productName)
+        append(" · ")
+        append(shop)
+        if (phone.isNotBlank()) append("\n").append(text.contactLine)
+    }
+    ShareImages.share(context, bitmap, "product-${product.id}", message, CatalogueStrings.shareTitle.get(language))
 }
 
 @Composable
@@ -175,6 +291,9 @@ internal fun ProductDetailContent(
     onWhatsapp: (ProductDetailUiState.Ready) -> Unit = {},
     onAddToList: () -> Unit = {},
     onOpenList: () -> Unit = {},
+    onShare: (ProductDetailUiState.Ready) -> Unit = {},
+    onOpenProduct: (String) -> Unit = {},
+    onAddOther: (String) -> Unit = {},
 ) {
     when (state) {
         ProductDetailUiState.Loading -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -184,7 +303,16 @@ internal fun ProductDetailContent(
         }
         ProductDetailUiState.NotFound -> EmptyState(CatalogueStrings.notFound.resolve())
         is ProductDetailUiState.Ready -> Column(Modifier.fillMaxSize()) {
-            ProductDetailBody(state.product, state.category, Modifier.weight(1f))
+            ProductDetailBody(
+                state.product,
+                state.category,
+                Modifier.weight(1f),
+                onShare = { onShare(state) },
+                alsoAsked = state.alsoAsked,
+                listIds = state.listIds,
+                onOpenProduct = onOpenProduct,
+                onAddOther = onAddOther,
+            )
             // Always in reach at the bottom, however long the page is.
             if (state.contact.any) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 6.dp) {
@@ -270,13 +398,32 @@ private fun SquareAction(icon: ImageVector, label: LocalizedText, tint: Color, o
 }
 
 @Composable
-private fun ProductDetailBody(product: Product, category: Category?, modifier: Modifier = Modifier) {
+private fun ProductDetailBody(
+    product: Product,
+    category: Category?,
+    modifier: Modifier = Modifier,
+    onShare: () -> Unit = {},
+    alsoAsked: List<Product> = emptyList(),
+    listIds: Set<String> = emptySet(),
+    onOpenProduct: (String) -> Unit = {},
+    onAddOther: (String) -> Unit = {},
+) {
     val language = LocalAppLanguage.current
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Photos(product.imageUrls, product.art)
+        Box {
+            Photos(product.imageUrls, product.art)
+            // Share sits on the photo's corner, where people look for it.
+            FilledTonalIconButton(
+                onClick = onShare,
+                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(44.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.White, contentColor = Brand.Blue),
+            ) {
+                Icon(Icons.Outlined.Share, contentDescription = CatalogueStrings.share.resolve())
+            }
+        }
 
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             category?.let {
@@ -352,6 +499,30 @@ private fun ProductDetailBody(product: Product, category: Category?, modifier: M
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(CatalogueStrings.details.resolve(), style = MaterialTheme.typography.titleMedium)
                 Text(description, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+
+        if (alsoAsked.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    CatalogueStrings.alsoAsked.resolve(),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(alsoAsked, key = { it.id }) { other ->
+                        ProductCard(
+                            other,
+                            onClick = { onOpenProduct(other.id) },
+                            modifier = Modifier.width(160.dp),
+                            onAdd = { onAddOther(other.id) },
+                            inList = other.id in listIds,
+                        )
+                    }
+                }
             }
         }
     }

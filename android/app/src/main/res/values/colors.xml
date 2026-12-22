@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="brand_navy">#FF14213D</color>
+    <color name="splash_blue">#FF1849C6</color>
     <color name="brand_orange">#FFF26B1D</color>
     <color name="brand_gold">#FFF8C64A</color>
     <color name="brand_off_white">#FFFAF7F2</color>

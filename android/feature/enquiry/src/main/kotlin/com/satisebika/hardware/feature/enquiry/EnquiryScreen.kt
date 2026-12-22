@@ -1,5 +1,6 @@
 package com.satisebika.hardware.feature.enquiry
 
+import com.satisebika.hardware.core.designsystem.SavedTick
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -370,12 +371,17 @@ internal fun EnquirySent(sent: Boolean, onDone: () -> Unit, onBrowse: () -> Unit
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
-                    if (sent) Icons.Outlined.CheckCircle else Icons.Outlined.CloudUpload,
-                    contentDescription = null,
-                    tint = if (sent) Brand.Open else MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(56.dp),
-                )
+                if (sent) {
+                    // A green tick that draws itself.
+                    SavedTick(size = 64.dp)
+                } else {
+                    Icon(
+                        Icons.Outlined.CloudUpload,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(56.dp),
+                    )
+                }
                 Text(
                     (if (sent) EnquiryStrings.sentTitle else EnquiryStrings.queuedTitle).resolve(),
                     style = MaterialTheme.typography.titleLarge,
