@@ -46,6 +46,7 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.satisebika.hardware.core.designsystem.ScreenMotion
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.satisebika.hardware.core.designsystem.Brand
@@ -171,6 +172,10 @@ fun AppShell(
             navController = navController,
             startDestination = START_ROUTE,
             modifier = Modifier.padding(padding),
+            enterTransition = { ScreenMotion.enter },
+            exitTransition = { ScreenMotion.exit },
+            popEnterTransition = { ScreenMotion.popEnter },
+            popExitTransition = { ScreenMotion.popExit },
         ) {
             features.forEach { feature -> with(feature) { register(navigator) } }
         }

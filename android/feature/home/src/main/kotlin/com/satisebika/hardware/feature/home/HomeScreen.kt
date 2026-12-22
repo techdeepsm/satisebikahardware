@@ -1,5 +1,6 @@
 package com.satisebika.hardware.feature.home
 
+import com.satisebika.hardware.feature.home.sections.FeaturedRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,7 +41,8 @@ import com.satisebika.hardware.core.localisation.resolve
 fun HomeScreen(navigator: AppNavigator, viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
-    HomeContent(state, navigator, refreshing, viewModel::refresh)
+    val recent by viewModel.recent.collectAsStateWithLifecycle()
+    HomeContent(state, navigator, refreshing, viewModel::refresh, recent, viewModel::addToList)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,6 +52,8 @@ internal fun HomeContent(
     navigator: AppNavigator,
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    recent: RecentRow = RecentRow(),
+    onAddToList: (String) -> Unit = {},
 ) {
     when (state) {
         HomeUiState.Loading -> Column(
@@ -75,6 +79,18 @@ internal fun HomeContent(
                 item(key = "header") { HomeHeader(header, navigator) }
                 items(body, key = { it.section.id }) { block ->
                     block.renderer.Content(block.section, navigator)
+                }
+                if (recent.products.isNotEmpty()) {
+                    item(key = "recent") {
+                        FeaturedRow(
+                            products = recent.products,
+                            inList = recent.inList,
+                            onOpen = navigator::openProduct,
+                            onAdd = onAddToList,
+                            onSeeAll = null,
+                            title = HomeStrings.recentlyViewed.resolve(),
+                        )
+                    }
                 }
                 item(key = "footer") { HelpFooter(onWrite = { navigator.openTab(Routes.ENQUIRY) }) }
             }

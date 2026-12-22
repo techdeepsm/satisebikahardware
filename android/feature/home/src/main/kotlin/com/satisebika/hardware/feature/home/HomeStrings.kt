@@ -22,4 +22,7 @@ internal object HomeStrings {
     val footerButton = tr("জিজ্ঞাসা লিখুন", "Write an enquiry")
     val loading = tr("লোড হচ্ছে…", "Loading…")
     val productCountSuffix = tr("টি পণ্য", " products")
+    val closesInMinutes = tr("%s মিনিট পরে বন্ধ হবে", "Closes in %s min")
+    val opensInMinutes = tr("%s মিনিট পরে খুলবে", "Opens in %s min")
+    val recentlyViewed = tr("সম্প্রতি দেখেছেন", "Recently viewed")
 }

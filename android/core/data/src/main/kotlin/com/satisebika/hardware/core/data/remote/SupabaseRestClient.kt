@@ -7,6 +7,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -98,6 +100,32 @@ class SupabaseRestClient @Inject constructor(
                 // server, too many tries) is not the enquiry's fault, so it stays and goes later.
                 400, 413, 422 -> InsertOutcome.REJECTED
                 else -> InsertOutcome.RETRY
+            }
+        }
+    }
+
+    /**
+     * Products often bought or asked about with [productId] (the related_products function).
+     * Only product ids come back. Throws [IOException] when offline, [ServerException] otherwise.
+     */
+    suspend fun relatedProducts(productId: String, limit: Int): List<String> = withContext(Dispatchers.IO) {
+        val body = buildJsonObject {
+            put("p_product_id", productId)
+            put("p_limit", limit)
+        }.toString()
+        val request = Request.Builder()
+            .url("${config.restUrl}/rpc/related_products")
+            .header("apikey", config.publishableKey)
+            .header("Accept", "application/json")
+            .post(body.toRequestBody(JSON))
+            .build()
+        client.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw ServerException("related_products: HTTP ${response.code}")
+            try {
+                json.decodeFromString(ListSerializer(RelatedProductDto.serializer()), text).map { it.productId }
+            } catch (e: IllegalArgumentException) {
+                throw ServerException("related_products: unreadable response", e)
             }
         }
     }

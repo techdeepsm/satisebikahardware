@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.satisebika.hardware.core.analytics.AnalyticsEvents
 import com.satisebika.hardware.core.analytics.AnalyticsTracker
 import com.satisebika.hardware.core.common.SearchMatcher
+import com.satisebika.hardware.core.domain.BrowsingHistoryRepository
 import com.satisebika.hardware.core.domain.CatalogueRepository
 import com.satisebika.hardware.core.domain.CatalogueSync
 import com.satisebika.hardware.core.domain.EnquiryListRepository
@@ -50,12 +51,18 @@ data class CatalogueUiState(
     val inList: Set<String> = emptySet(),
     /** How many products each category holds, for the category cards. */
     val categoryCounts: Map<String, Int> = emptyMap(),
+    /** What this customer searched for before, newest first. */
+    val recentSearches: List<String> = emptyList(),
+    /** The query with a spelling fix ("seement" -> "cement"), when one was needed to find anything. */
+    val correction: String? = null,
 ) {
     /** No category picked and nothing typed: the tab opens on big category cards. */
     val browsing: Boolean get() = query.categoryId == null && query.text.isBlank()
 }
 
 private data class Extras(val search: Boolean, val filters: Boolean, val inList: Set<String>, val counts: Map<String, Int>)
+
+private data class Smart(val recent: List<String>, val correction: String?)
 
 @OptIn(FlowPreview::class)
 @HiltViewModel
@@ -67,6 +74,7 @@ class CatalogueViewModel @Inject constructor(
     private val sync: CatalogueSync,
     private val analytics: AnalyticsTracker,
     private val list: EnquiryListRepository,
+    private val history: BrowsingHistoryRepository,
 ) : ViewModel() {
 
     private val focusSearch: Boolean = savedState.get<Boolean>(ARG_FOCUS) ?: false
@@ -85,13 +93,30 @@ class CatalogueViewModel @Inject constructor(
         Extras(search, filters, items.map { it.productId }.toSet(), all.groupingBy { it.categoryId }.eachCount())
     }
 
+    /** Every word the catalogue knows, for "did you mean". */
+    private val words = combine(catalogue.observeProducts(), catalogue.observeCategories()) { products, categories ->
+        buildSet {
+            products.forEach { p ->
+                add(p.name.bn); add(p.name.en)
+                p.brand?.let(::add)
+            }
+            categories.forEach { add(it.name.bn); add(it.name.en) }
+        }
+    }
+
+    private val smart = combine(query, words, history.recentSearches) { q, known, recent ->
+        Smart(recent, if (q.text.isBlank()) null else SearchMatcher.correction(q.text, known))
+    }
+
+    private val allExtras = combine(extras, smart) { e, s -> e to s }
+
     val uiState: StateFlow<CatalogueUiState> = combine(
         query,
         catalogue.observeCategories(),
         results,
         sync.state,
-        extras,
-    ) { q, categories, products, syncState, extra ->
+        allExtras,
+    ) { q, categories, products, syncState, (extra, smartBits) ->
         CatalogueUiState(
             query = q,
             categories = categories,
@@ -104,6 +129,8 @@ class CatalogueViewModel @Inject constructor(
             focusSearch = focusSearch,
             inList = extra.inList,
             categoryCounts = extra.counts,
+            recentSearches = smartBits.recent,
+            correction = smartBits.correction?.takeIf { SearchMatcher.normalize(q.text) != it },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CatalogueUiState(focusSearch = focusSearch))
 
@@ -119,6 +146,22 @@ class CatalogueViewModel @Inject constructor(
     }
 
     fun onSearchChange(text: String) = query.update { it.copy(text = text) }
+
+    /** The customer pressed search on the keyboard, or opened a product from the results. */
+    fun rememberSearch() {
+        val text = query.value.text
+        if (text.isNotBlank()) viewModelScope.launch { history.addSearch(text) }
+    }
+
+    /** A tap on a recent search or on "did you mean". */
+    fun useSearch(text: String) {
+        query.update { it.copy(text = text) }
+        viewModelScope.launch { history.addSearch(text) }
+    }
+
+    fun clearRecentSearches() {
+        viewModelScope.launch { history.clearSearches() }
+    }
 
     fun onCategorySelected(categoryId: String?) {
         query.update { it.copy(categoryId = categoryId) }

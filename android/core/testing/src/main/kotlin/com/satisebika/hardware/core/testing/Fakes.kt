@@ -625,3 +625,19 @@ class FakeAdminActivityRepository(
         return AdminResult.Ok(entries.filter { beforeId == null || it.id < beforeId }.take(limit))
     }
 }
+
+class FakeBrowsingHistoryRepository : com.satisebika.hardware.core.domain.BrowsingHistoryRepository {
+    val searches = MutableStateFlow<List<String>>(emptyList())
+    val viewed = MutableStateFlow<List<String>>(emptyList())
+    override val recentSearches = searches
+    override val recentlyViewed = viewed
+    override suspend fun addSearch(text: String) {
+        searches.value = com.satisebika.hardware.core.domain.Discovery.pushRecent(searches.value, text, 6)
+    }
+    override suspend fun addViewed(productId: String) {
+        viewed.value = com.satisebika.hardware.core.domain.Discovery.pushRecent(viewed.value, productId, 10)
+    }
+    override suspend fun clearSearches() {
+        searches.value = emptyList()
+    }
+}

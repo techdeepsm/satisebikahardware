@@ -64,10 +64,36 @@ object SearchMatcher {
         return total
     }
 
+    /**
+     * "Did you mean": when a query word only matches the catalogue through a spelling fix,
+     * returns the query with that word replaced by the closest catalogue word ("seement" ->
+     * "cement"). Returns null when every word already matches as typed, or nothing is close.
+     */
+    fun correction(query: String, words: Collection<String>): String? {
+        val queryTokens = tokens(query)
+        if (queryTokens.isEmpty()) return null
+        val targets = words.flatMap { tokens(it) }.distinct()
+        if (targets.isEmpty()) return null
+        var changed = false
+        val fixed = queryTokens.map { q ->
+            val scored = targets.map { it to tokenScore(q, it) }
+            val best = scored.maxByOrNull { it.second } ?: return null
+            when {
+                best.second == 0 -> return null
+                best.second >= CONTAINS_SCORE -> q
+                else -> {
+                    changed = true
+                    best.first
+                }
+            }
+        }
+        return if (changed) fixed.joinToString(" ") else null
+    }
+
     private fun tokenScore(query: String, target: String): Int {
         if (target == query) return 100
         if (target.startsWith(query)) return 80
-        if (query.length >= 3 && target.contains(query)) return 60
+        if (query.length >= 3 && target.contains(query)) return CONTAINS_SCORE
         val allowed = when {
             query.length <= 3 -> 0
             query.length <= 6 -> 1
@@ -103,4 +129,6 @@ object SearchMatcher {
         }
         return d[a.length][b.length]
     }
+
+    private const val CONTAINS_SCORE = 60
 }
