@@ -24,9 +24,12 @@ import javax.inject.Inject
 internal object ProductRoutes {
     private const val EDIT = "${Routes.ADMIN_PRODUCTS}/edit"
     const val EDIT_PATTERN =
-        "$EDIT?${ProductEditViewModel.ARG_ID}={${ProductEditViewModel.ARG_ID}}&${ProductEditViewModel.ARG_COPY_OF}={${ProductEditViewModel.ARG_COPY_OF}}"
+        "$EDIT?${ProductEditViewModel.ARG_ID}={${ProductEditViewModel.ARG_ID}}&${ProductEditViewModel.ARG_COPY_OF}={${ProductEditViewModel.ARG_COPY_OF}}" +
+            "&${SmartProductViewModel.ARG_BARCODE}={${SmartProductViewModel.ARG_BARCODE}}"
+    const val BULK = "${Routes.ADMIN_PRODUCTS}/bulk"
 
     fun new() = EDIT
+    fun newWithBarcode(code: String) = "$EDIT?${SmartProductViewModel.ARG_BARCODE}=${encode(code)}"
     fun edit(id: String) = "$EDIT?${ProductEditViewModel.ARG_ID}=${encode(id)}"
     fun copy(id: String) = "$EDIT?${ProductEditViewModel.ARG_COPY_OF}=${encode(id)}"
 
@@ -49,6 +52,8 @@ class ProductsAdminFeature @Inject constructor(private val guard: AdminGuard) : 
                     onNew = { navigator.navigate(ProductRoutes.new()) },
                     onEdit = { navigator.navigate(ProductRoutes.edit(it)) },
                     onDuplicate = { navigator.navigate(ProductRoutes.copy(it)) },
+                    onNewWithBarcode = { navigator.navigate(ProductRoutes.newWithBarcode(it)) },
+                    onAddMany = { navigator.navigate(ProductRoutes.BULK) },
                 )
             }
         }
@@ -65,10 +70,20 @@ class ProductsAdminFeature @Inject constructor(private val guard: AdminGuard) : 
                     nullable = true
                     defaultValue = null
                 },
+                navArgument(SmartProductViewModel.ARG_BARCODE) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
             ),
         ) {
             guard.RequirePermission(Permissions.PRODUCTS_EDIT, navigator) {
                 ProductEditScreen(onDone = navigator::back)
+            }
+        }
+        composable(ProductRoutes.BULK) {
+            guard.RequirePermission(Permissions.PRODUCTS_EDIT, navigator) {
+                BulkAddScreen(onDone = navigator::back)
             }
         }
     }

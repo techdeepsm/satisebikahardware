@@ -77,6 +77,10 @@ internal class FakeInventoryRepository(var items: List<InventoryItem>) : AdminIn
     }
 
     override suspend fun purchases(from: LocalDate, to: LocalDate) = answer { emptyList<PurchaseSummary>() }
+
+    var memory = com.satisebika.hardware.core.model.PurchaseMemory()
+
+    override suspend fun purchaseMemory() = answer { memory }
 }
 
 internal object TestData {

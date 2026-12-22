@@ -81,10 +81,16 @@ import com.satisebika.hardware.core.ui.ProductImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ProductEditScreen(onDone: () -> Unit, viewModel: ProductEditViewModel = hiltViewModel()) {
+internal fun ProductEditScreen(
+    onDone: () -> Unit,
+    viewModel: ProductEditViewModel = hiltViewModel(),
+    smart: SmartProductViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val products by smart.products.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val savedText = ProductsStrings.savedDone.resolve()
+    val barcodeFailedText = ProductsStrings.barcodeNotSaved.resolve()
     val droppedText = ProductsStrings.tooManyPicked.resolve()
 
     val pickPhotos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(ProductRules.MAX_PHOTOS)) { uris ->
@@ -93,7 +99,10 @@ internal fun ProductEditScreen(onDone: () -> Unit, viewModel: ProductEditViewMod
 
     LaunchedEffect(state.done) {
         if (state.done) {
-            Toast.makeText(context, savedText, Toast.LENGTH_SHORT).show()
+            // A product made from a scan keeps that barcode.
+            val id = state.draft.id
+            val barcodeSaved = id == null || smart.attachBarcode(id)
+            Toast.makeText(context, if (barcodeSaved) savedText else barcodeFailedText, Toast.LENGTH_SHORT).show()
             onDone()
         }
     }
@@ -129,6 +138,14 @@ internal fun ProductEditScreen(onDone: () -> Unit, viewModel: ProductEditViewMod
                         }
                     }
                     NameSection(state, viewModel::edit)
+                    smart.barcode?.let { BarcodeNote(it) }
+                    val draft = state.draft
+                    val guess = remember(draft.nameBn, draft.nameEn, draft.categoryId, draft.unitBn, draft.unitEn, draft.brand, products) {
+                        smart.guess(draft)
+                    }
+                    if (state.canEdit && !guess.isEmpty) {
+                        SmartFillCard(guess, state.categories, products) { viewModel.edit { applyGuess(it, guess) } }
+                    }
                     PhotoSection(
                         state = state,
                         onAdd = {

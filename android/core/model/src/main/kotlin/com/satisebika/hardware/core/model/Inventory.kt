@@ -126,3 +126,18 @@ data class PurchaseSummary(
     val by: String?,
     val at: Instant,
 )
+
+/** A product's cost on its most recent supplier bill. */
+data class LastCost(val unitCost: Double, val date: LocalDate)
+
+/** A supplier's most recent bill, to fill a new stock in with the same items. */
+data class SupplierLastBill(val supplierName: String, val date: LocalDate, val lines: List<PurchaseLine>)
+
+/** What stock in remembers from earlier bills. */
+data class PurchaseMemory(
+    val lastCosts: Map<String, LastCost> = emptyMap(),
+    val lastBySupplier: List<SupplierLastBill> = emptyList(),
+) {
+    fun lastBill(supplierName: String): SupplierLastBill? =
+        lastBySupplier.firstOrNull { it.supplierName.trim().equals(supplierName.trim(), ignoreCase = true) }
+}

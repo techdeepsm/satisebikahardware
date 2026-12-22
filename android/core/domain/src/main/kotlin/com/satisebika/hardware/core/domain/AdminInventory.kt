@@ -5,6 +5,7 @@ import com.satisebika.hardware.core.model.InventoryItem
 import com.satisebika.hardware.core.model.ProductLedger
 import com.satisebika.hardware.core.model.PurchaseDraft
 import com.satisebika.hardware.core.model.PurchaseSummary
+import com.satisebika.hardware.core.model.PurchaseMemory
 import com.satisebika.hardware.core.model.StockAdjustKind
 import com.satisebika.hardware.core.model.StockStatus
 import com.satisebika.hardware.core.model.Supplier
@@ -33,6 +34,9 @@ interface AdminInventoryRepository {
     suspend fun recordPurchase(draft: PurchaseDraft): AdminResult<Long>
 
     suspend fun purchases(from: LocalDate, to: LocalDate): AdminResult<List<PurchaseSummary>>
+
+    /** Each product's last cost and each supplier's last bill. Empty where the server can't say. */
+    suspend fun purchaseMemory(): AdminResult<PurchaseMemory> = AdminResult.Ok(PurchaseMemory())
 }
 
 /** The rules for typed quantities and money, shared by the stock and sales screens. */
