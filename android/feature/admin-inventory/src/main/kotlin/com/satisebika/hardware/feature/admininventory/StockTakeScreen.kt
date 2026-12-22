@@ -40,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +79,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
 data class StockTakeUiState(
@@ -199,15 +201,15 @@ internal fun StockTakeScreen(onDone: () -> Unit, viewModel: StockTakeViewModel =
     val language = LocalAppLanguage.current
     val context = LocalContext.current
     val unavailableText = InventoryStrings.scanUnavailable.resolve()
-    lateinit var scanAgain: () -> Unit
+    val scanAgain = remember { AtomicReference<() -> Unit>() }
     val scan = rememberBarcodeScan(
         onCode = { code ->
             // A known code adds one and the scanner opens again for the next product.
-            if (viewModel.onScanned(code)) scanAgain()
+            if (viewModel.onScanned(code)) scanAgain.get()?.invoke()
         },
         onUnavailable = { Toast.makeText(context, unavailableText, Toast.LENGTH_SHORT).show() },
     )
-    scanAgain = scan
+    scanAgain.set(scan)
 
     val savedCount = state.savedCount
     if (savedCount != null) {

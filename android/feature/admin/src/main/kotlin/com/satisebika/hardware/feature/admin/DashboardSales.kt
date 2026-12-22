@@ -204,7 +204,7 @@ private fun InsightCard(insight: Insight) {
         )
         is Insight.SlowItems -> Triple(
             AdminStrings.insightSlow.resolve(),
-            insight.names.joinToString(", ") { it.resolve() },
+            insight.names.joinToString(", ") { it.get(language) },
             AdminStrings.insightSlowLine(
                 Formatting.digits(insight.count.toString(), language),
                 formatPrice(insight.value, language),
